@@ -1,0 +1,59 @@
+.atlas-panel {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 24px;
+
+    padding: 32px;
+
+    border-radius: 20px;
+
+    background: var(--surface-primary);
+
+    border: 1px solid rgba(255,255,255,.05);
+
+}
+
+.atlas-panel-header {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 8px;
+
+}
+
+.atlas-panel-header h2 {
+
+    margin: 0;
+
+    font-size: 1.5rem;
+
+    font-weight: 700;
+
+    color: var(--text-primary);
+
+}
+
+.atlas-panel-header p {
+
+    margin: 0;
+
+    color: var(--text-muted);
+
+    line-height: 1.6;
+
+}
+
+.atlas-panel-body {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 20px;
+
+}

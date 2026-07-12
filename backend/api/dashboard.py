@@ -33,7 +33,15 @@ def dashboard(
 
     rankings = build_entity_intelligence(db)
 
-    top_entities = rankings[:10]
+    top_entities = []
+
+    for index, entity in enumerate(rankings[:10], start=1):
+
+        item = dict(entity)
+
+        item["rank"] = index
+
+        top_entities.append(item)
 
     growth = detect_growth(db)
 

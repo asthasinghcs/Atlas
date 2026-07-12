@@ -1,63 +1,59 @@
-.executive-brief{
-
-    background:var(--surface-primary);
-
-    border:1px solid var(--border-primary);
-
-    border-radius:var(--radius-lg);
-
-    padding:32px;
+.brief-container{
 
     display:flex;
 
     flex-direction:column;
 
-    gap:20px;
-
-}
-
-.brief-header{
-
-    display:flex;
-
-    justify-content:space-between;
-
-    align-items:center;
-
-}
-
-.brief-label{
-
-    color:var(--text-muted);
-
-    text-transform:uppercase;
-
-    letter-spacing:.08em;
-
-    font-size:.78rem;
-
-    font-weight:600;
+    gap:24px;
 
 }
 
 .brief-status{
 
+    display:inline-flex;
+
+    align-items:center;
+
+    gap:10px;
+
+    width:fit-content;
+
+    padding:10px 16px;
+
+    border-radius:999px;
+
+    background:rgba(34,197,94,.10);
+
     color:var(--color-success);
 
-    font-size:.85rem;
+    font-size:.82rem;
 
     font-weight:600;
 
 }
 
-.brief-content{
+.brief-text{
 
-    color:var(--text-primary);
+    margin:0;
 
-    font-size:1.15rem;
+    font-size:1.05rem;
 
-    line-height:1.8;
+    line-height:1.9;
 
-    max-width:900px;
+    color:var(--text-secondary);
+
+}
+
+.brief-status .status-dot{
+
+    width:10px;
+
+    height:10px;
+
+    border-radius:50%;
+
+    background:var(--color-success);
+
+    box-shadow:0 0 12px rgba(34,197,94,.6);
 
 }

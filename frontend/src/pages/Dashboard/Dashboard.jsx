@@ -69,7 +69,7 @@ function Dashboard() {
 
     return (
 
-        <div className="dashboard">
+        <div className="dashboard fade-in">
     
             <section className="hero-section">
     
@@ -81,37 +81,51 @@ function Dashboard() {
     
             <section className="metrics-section">
     
-                <StatsBar dashboard={dashboard} />
+                <StatsBar
+                    dashboard={dashboard}
+                />
     
             </section>
     
             <section className="intelligence-grid">
     
-                <div className="entities-column">
+                <TopEntities
+                    entities={dashboard.top_entities}
+                />
     
-                    <TopEntities
-                        entities={dashboard.top_entities}
-                    />
-    
-                </div>
-    
-                <div className="signals-column">
-    
-                    <InsightList
-                        insights={dashboard.insights}
-                    />
-    
-                </div>
+                <InsightList
+                    insights={dashboard.insights}
+                />
     
             </section>
     
-            <section className="activity-section">
+            <section className="bottom-grid">
     
-                <div className="placeholder-panel">
+                <Panel
+                    title="Knowledge Graph"
+                    subtitle="Relationship network across the latest intelligence."
+                >
     
-                    Knowledge Activity
+                    <div className="placeholder-panel">
     
-                </div>
+                        Interactive graph visualization arriving in Atlas V1.
+    
+                    </div>
+    
+                </Panel>
+    
+                <Panel
+                    title="Recent Intelligence"
+                    subtitle="Latest activity detected across monitored sources."
+                >
+    
+                    <div className="placeholder-panel">
+    
+                        Live intelligence feed arriving in Atlas V1.
+    
+                    </div>
+    
+                </Panel>
     
             </section>
     

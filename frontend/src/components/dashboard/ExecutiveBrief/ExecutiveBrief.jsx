@@ -1,30 +1,35 @@
+import Panel from "../../ui/Panel/Panel";
+
 import "./ExecutiveBrief.css";
 
 function ExecutiveBrief({ brief }) {
 
     return (
 
-        <section className="executive-brief">
+        <Panel
+            title="Executive Intelligence Brief"
+            subtitle="AI-generated summary of the current intelligence landscape."
+        >
 
-            <div className="brief-header">
+            <div className="brief-container">
 
-                <span className="brief-label">
-                    Executive Intelligence Brief
-                </span>
+                <div className="brief-status">
 
-                <span className="brief-status">
-                    Live
-                </span>
+                    <span className="status-dot"></span>
+
+                    <span>Live Intelligence</span>
+
+                </div>
+
+                <p className="brief-text">
+
+                    {brief}
+
+                </p>
 
             </div>
 
-            <p className="brief-content">
-
-                {brief}
-
-            </p>
-
-        </section>
+        </Panel>
 
     );
 

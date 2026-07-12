@@ -1,3 +1,7 @@
+from datetime import date
+
+from config.news_sources import NEWS_SOURCES
+
 from db.session import SessionLocal
 
 from ingestion.rss_pipeline import ingest_feed
@@ -9,31 +13,41 @@ from reporting.growth_detector import detect_growth
 from reporting.theme_detector import detect_themes
 from reporting.theme_clustering import discover_themes
 
-from datetime import date
-
-
-RSS_FEEDS = [
-    "https://feeds.feedburner.com/TechCrunch",
-    "https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml",
-]
-
 
 def run():
 
     db = SessionLocal()
 
+    successful_sources = 0
+    failed_sources = 0
+
     try:
 
         print("\n========== ATLAS INGESTION ==========\n")
 
-        for feed in RSS_FEEDS:
+        for source in NEWS_SOURCES:
 
-            ingest_feed(
-                feed,
-                db
-            )
+            print(f"\n[{source['name']}]")
 
-        print("RSS ingestion complete.")
+            try:
+
+                ingest_feed(
+                    source,
+                    db
+                )
+
+                successful_sources += 1
+
+            except Exception as error:
+
+                failed_sources += 1
+
+                print(f"FAILED : {source['name']}")
+                print(f"Reason : {error}")
+
+                continue
+
+        print("\nRSS ingestion complete.")
 
         snapshot = build_daily_snapshot(db)
 
@@ -52,20 +66,30 @@ def run():
 
         discovered = discover_themes(db)
 
+        print()
+
         print(
-            f"Growth Signals : {len(growth)}"
+            f"Sources OK      : {successful_sources}"
         )
 
         print(
-            f"Trend Signals  : {len(trends)}"
+            f"Sources Failed  : {failed_sources}"
         )
 
         print(
-            f"Themes         : {len(themes)}"
+            f"Growth Signals  : {len(growth)}"
         )
 
         print(
-            f"Clusters       : {len(discovered)}"
+            f"Trend Signals   : {len(trends)}"
+        )
+
+        print(
+            f"Themes          : {len(themes)}"
+        )
+
+        print(
+            f"Clusters        : {len(discovered)}"
         )
 
         print("\n========== COMPLETE ==========\n")

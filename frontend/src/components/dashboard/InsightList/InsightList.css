@@ -1,22 +1,71 @@
-.insight-list {
+.insight-list{
 
-    background: #111827;
+    display:flex;
 
-    border: 1px solid #1f2937;
+    flex-direction:column;
 
-    border-radius: 12px;
+    gap:18px;
 
-    padding: 20px;
+    margin:0;
+
+    padding:0;
+
+    list-style:none;
+
 }
 
-.insight-list h2 {
+.insight-item{
 
-    margin-bottom: 16px;
+    display:flex;
+
+    align-items:flex-start;
+
+    gap:16px;
+
+    padding:16px;
+
+    border-radius:14px;
+
+    background:rgba(255,255,255,.025);
+
+    transition:background .18s ease;
+
 }
 
-.insight-list li {
+.insight-item:hover{
 
-    margin-bottom: 10px;
+    background:rgba(255,255,255,.05);
 
-    color: #cbd5e1;
+}
+
+.insight-index{
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:center;
+
+    min-width:34px;
+
+    height:34px;
+
+    border-radius:50%;
+
+    background:rgba(139,92,246,.15);
+
+    color:var(--color-primary);
+
+    font-size:.82rem;
+
+    font-weight:700;
+
+}
+
+.insight-text{
+
+    color:var(--text-secondary);
+
+    line-height:1.6;
+
 }
