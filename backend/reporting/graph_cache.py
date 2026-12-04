@@ -1,83 +1,38 @@
 from collections import Counter, defaultdict
+from itertools import combinations
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from models.entity import Entity
 from models.document_entity import DocumentEntity
+from models.entity import Entity
 
 
 def build_graph_cache(db: Session):
+    entities = {entity.id: entity for entity in db.scalars(select(Entity))}
+    document_to_entities = defaultdict(set)
+    for document_id, entity_id in db.execute(
+        select(DocumentEntity.document_id, DocumentEntity.entity_id)
+    ):
+        if entity_id in entities:
+            document_to_entities[document_id].add(entity_id)
 
-    entities = db.query(Entity).all()
-
-    links = db.query(DocumentEntity).all()
-
-    entity_by_id = {}
-
-    entity_name_by_id = {}
-
-    entity_type_by_id = {}
-
-    for entity in entities:
-
-        entity_by_id[entity.id] = entity
-
-        entity_name_by_id[entity.id] = entity.name
-
-        entity_type_by_id[entity.id] = entity.entity_type
-
-    mentions_per_entity = Counter()
-
-    document_to_entities = defaultdict(list)
-
-    for link in links:
-
-        mentions_per_entity[link.entity_id] += 1
-
-        document_to_entities[link.document_id].append(
-            link.entity_id
-        )
-
+    mentions = Counter()
     adjacency = defaultdict(Counter)
-
     for entity_ids in document_to_entities.values():
-
-        unique = list(set(entity_ids))
-
-        for i in range(len(unique)):
-
-            for j in range(i + 1, len(unique)):
-
-                a = unique[i]
-
-                b = unique[j]
-
-                adjacency[a][b] += 1
-
-                adjacency[b][a] += 1
-
-    relationship_strength = {}
-
-    for entity_id, neighbours in adjacency.items():
-
-        relationship_strength[entity_id] = sum(
-            neighbours.values()
-        )
+        mentions.update(entity_ids)
+        for a, b in combinations(entity_ids, 2):
+            adjacency[a][b] += 1
+            adjacency[b][a] += 1
 
     return {
-
-        "entity_by_id": entity_by_id,
-
-        "entity_name_by_id": entity_name_by_id,
-
-        "entity_type_by_id": entity_type_by_id,
-
-        "mentions_per_entity": mentions_per_entity,
-
+        "entity_by_id": entities,
+        "entity_name_by_id": {key: entity.name for key, entity in entities.items()},
+        "entity_type_by_id": {key: entity.entity_type for key, entity in entities.items()},
+        "mentions_per_entity": mentions,
         "document_to_entities": document_to_entities,
-
         "adjacency": adjacency,
-
-        "relationship_strength": relationship_strength
-
+        "relationship_strength": {
+            key: sum(neighbours.values()) for key, neighbours in adjacency.items()
+        },
     }

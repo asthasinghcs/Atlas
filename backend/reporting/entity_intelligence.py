@@ -60,6 +60,7 @@ def build_entity_intelligence(
 
         rankings.append(
             {
+                "id": entity_id,
                 "entity": entity_name,
                 "entity_type": entity_type_by_id[entity_id],
                 "mentions": mentions,

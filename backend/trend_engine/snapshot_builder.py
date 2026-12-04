@@ -1,84 +1,49 @@
-from datetime import date
+from datetime import datetime, timezone
 
+from sqlalchemy import delete, distinct, func, select
 from sqlalchemy.orm import Session
 
-from models.entity import Entity
+from ingestion.documents import lock_document_writes
+from models.document import Document
+from models.document_entity import DocumentEntity
 from models.trend_snapshot import TrendSnapshot
-
-from reporting.influence import calculate_influence
-from reporting.relationship_discovery import discover_relationships
+from reporting.entity_intelligence import build_entity_intelligence
 
 
-def build_daily_snapshot(
-    db: Session
-):
-
-    today = date.today()
-    
-    existing = (
-    db.query(TrendSnapshot)
-    .filter(
-        TrendSnapshot.snapshot_date == today
-    )
-    .first()
-    )
-
-    if existing:
-
-        return {
-            "snapshot_date": today,
-            "entities_saved": 0
+def build_daily_snapshot(db: Session):
+    today = datetime.now(timezone.utc).date()
+    with db.begin():
+        lock_document_writes(db)
+        rankings = build_entity_intelligence(db)
+        timestamp = func.coalesce(Document.published_at, Document.ingested_at)
+        source_stats = {
+            row.entity_id: row
+            for row in db.execute(
+                select(
+                    DocumentEntity.entity_id,
+                    func.count(distinct(Document.id)).label("articles"),
+                    func.count(distinct(Document.source)).label("sources"),
+                    func.min(timestamp).label("first_seen"),
+                    func.max(timestamp).label("last_seen"),
+                )
+                .join(Document, Document.id == DocumentEntity.document_id)
+                .group_by(DocumentEntity.entity_id)
+            )
         }
+        db.execute(delete(TrendSnapshot).where(TrendSnapshot.snapshot_date == today))
+        for entity in rankings:
+            stats = source_stats.get(entity["id"])
+            db.add(TrendSnapshot(
+                snapshot_date=today,
+                entity_name=entity["entity"],
+                entity_type=entity["entity_type"],
+                mentions=entity["mentions"],
+                influence_score=entity["influence_score"],
+                relationship_count=entity["unique_connections"],
+                article_count=stats.articles if stats else 0,
+                source_count=stats.sources if stats else 0,
+                first_seen=stats.first_seen if stats else None,
+                last_seen=stats.last_seen if stats else None,
+            ))
 
-    entities = db.query(Entity).all()
-
-    snapshots_created = 0
-
-    for entity in entities:
-
-        mentions = len(
-            entity.document_links
-        )
-
-        relationships = discover_relationships(
-            entity.name,
-            db
-        )
-
-        influence = calculate_influence(
-            entity.name,
-            mentions,
-            db
-        )
-
-        snapshot = TrendSnapshot(
-
-            snapshot_date=today,
-
-            entity_name=entity.name,
-
-            entity_type=entity.entity_type,
-
-            mentions=mentions,
-
-            influence_score=(
-                influence["influence_score"]
-            ),
-
-            relationship_count=len(
-                relationships
-            ),
-
-            theme=None
-        )
-
-        db.add(snapshot)
-
-        snapshots_created += 1
-
-    db.commit()
-
-    return {
-        "snapshot_date": today,
-        "entities_saved": snapshots_created
-    }
+    return {"snapshot_date": today, "entities_saved": len(rankings)}

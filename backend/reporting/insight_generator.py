@@ -12,8 +12,8 @@ def generate_insights(
         leader = rankings[0]
 
         insights.append(
-            f"{leader['entity']} leads the intelligence graph "
-            f"with an influence score of "
+            f"{leader['entity']} leads tracked coverage "
+            f"with a coverage score of "
             f"{leader['influence_score']}."
         )
 

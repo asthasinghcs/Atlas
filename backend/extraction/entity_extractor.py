@@ -1,4 +1,4 @@
-import spacy
+from functools import lru_cache
 
 from extraction.entity_filters import is_valid_entity
 from extraction.entity_normalizer import normalize_entity
@@ -7,9 +7,11 @@ from extraction.entity_registry import lookup_entity
 from extraction.entity_quality import is_high_quality_entity
 
 
-nlp = spacy.load(
-    "en_core_web_sm"
-)
+@lru_cache(maxsize=1)
+def load_model():
+    import spacy
+
+    return spacy.load("en_core_web_sm")
 
 
 ENTITY_MAPPING = {
@@ -66,7 +68,7 @@ def extract_entities(
         text
     )
 
-    doc = nlp(text)
+    doc = load_model()(text)
 
     entities = []
 

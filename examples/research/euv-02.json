@@ -1,0 +1,72 @@
+{
+  "slug": "euv-optics-dependency",
+  "title": "The EUV optics dependency",
+  "as_of": "2026-09-08",
+  "anchor": "Carl Zeiss SMT",
+  "question": "Who could face delays if a sustained interruption constrained Carl Zeiss SMT’s shipments of lithography optics?",
+  "hypothesis": "A sustained optics shortfall could delay new ASML lithography tool deliveries. TSMC’s stated High-NA manufacturing plan is a possible second-order exposure if the shortfall overlaps tool delivery or qualification.",
+  "assumptions": [
+    "The interruption lasts long enough to exceed any available optics inventory or production buffers.",
+    "The disruption affects relevant High-NA systems and overlaps TSMC’s delivery or qualification window."
+  ],
+  "unknowns": [
+    "Inventory, tool installation schedules, and contractual protections are undisclosed in these passages.",
+    "The sources give no estimate of financial impact or of effects on existing TSMC production."
+  ],
+  "sources": [
+    {
+      "key": "asml-2025-risk",
+      "title": "ASML 2025 Annual Report and Form 20-F",
+      "content": "our sole supplier of lenses, mirrors, illuminators, collectors and other critical optical components",
+      "source": "ASML",
+      "source_type": "Issuer filing",
+      "url": "https://ourbrand.asml.com/m/71076aaad607de4d/original/Exhibit%252015.2.pdf#page=69",
+      "published_at": "2026-02-25T00:00:00Z"
+    },
+    {
+      "key": "tsmc-asml-high-na",
+      "title": "ASML and TSMC High-NA EUV initiative",
+      "content": "TSMC intends to use ASML’s High NA technology in high-volume manufacturing for advanced nodes starting in 2030.",
+      "source": "TSMC and ASML",
+      "source_type": "Joint announcement",
+      "url": "https://pr.tsmc.com/english/news/3338",
+      "published_at": "2026-09-08T00:00:00Z"
+    }
+  ],
+  "dependencies": [
+    {
+      "consumer": "ASML",
+      "supplier": "Carl Zeiss SMT",
+      "scope": "Critical lithography optics",
+      "channel": "euv-lithography",
+      "state": "reported",
+      "evidence": [
+        {
+          "source": "asml-2025-risk",
+          "start": 0,
+          "end": 100,
+          "locator": "Risk factors, p. 69",
+          "stance": "supports",
+          "note": "ASML identifies Carl Zeiss SMT as the sole supplier for these optical components. The disclosure describes a dependency and potential disruption risk."
+        }
+      ]
+    },
+    {
+      "consumer": "TSMC",
+      "supplier": "ASML",
+      "scope": "Planned High-NA EUV use from 2030",
+      "channel": "euv-lithography",
+      "state": "planned",
+      "evidence": [
+        {
+          "source": "tsmc-asml-high-na",
+          "start": 0,
+          "end": 111,
+          "locator": "Joint announcement, manufacturing roadmap",
+          "stance": "supports",
+          "note": "The roadmap is stated intent. This passage supports a planned link for named advanced nodes and gives no evidence of present production dependence."
+        }
+      ]
+    }
+  ]
+}

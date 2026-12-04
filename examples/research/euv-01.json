@@ -1,0 +1,45 @@
+{
+  "slug": "euv-optics-dependency",
+  "title": "The EUV optics dependency",
+  "as_of": "2026-02-25",
+  "anchor": "Carl Zeiss SMT",
+  "question": "Who could face delays if a sustained interruption constrained Carl Zeiss SMT’s shipments of lithography optics?",
+  "hypothesis": "A prolonged interruption could constrain new lithography system deliveries from ASML. This revision establishes the direct dependency from an issuer filing.",
+  "assumptions": [
+    "The interruption lasts long enough to exceed any available optics inventory or production buffers."
+  ],
+  "unknowns": [
+    "Inventory buffers, recovery times, and contractual remedies are undisclosed in the captured passage.",
+    "The effects on individual customers cannot be established from this filing alone."
+  ],
+  "sources": [
+    {
+      "key": "asml-2025-risk",
+      "title": "ASML 2025 Annual Report and Form 20-F",
+      "content": "our sole supplier of lenses, mirrors, illuminators, collectors and other critical optical components",
+      "source": "ASML",
+      "source_type": "Issuer filing",
+      "url": "https://ourbrand.asml.com/m/71076aaad607de4d/original/Exhibit%252015.2.pdf#page=69",
+      "published_at": "2026-02-25T00:00:00Z"
+    }
+  ],
+  "dependencies": [
+    {
+      "consumer": "ASML",
+      "supplier": "Carl Zeiss SMT",
+      "scope": "Critical lithography optics",
+      "channel": "euv-lithography",
+      "state": "reported",
+      "evidence": [
+        {
+          "source": "asml-2025-risk",
+          "start": 0,
+          "end": 100,
+          "locator": "Risk factors, p. 69",
+          "stance": "supports",
+          "note": "ASML identifies Carl Zeiss SMT as the sole supplier for these optical components. The disclosure describes a dependency and potential disruption risk."
+        }
+      ]
+    }
+  ]
+}

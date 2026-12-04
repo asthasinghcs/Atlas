@@ -6,6 +6,7 @@ from fastapi import (
 from sqlalchemy.orm import Session
 
 from db.dependencies import get_db
+from api.write_access import require_write_token
 
 from reporting.snapshot_service import (
     capture_snapshot
@@ -18,7 +19,7 @@ router = APIRouter(
 )
 
 
-@router.post("/")
+@router.post("/", dependencies=[Depends(require_write_token)])
 def create_snapshot(
     db: Session = Depends(get_db)
 ):

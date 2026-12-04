@@ -37,7 +37,7 @@ def compare_with_previous_snapshot(
         return []
 
     previous_lookup = {
-        snapshot.entity_name: snapshot
+        (snapshot.entity_name, snapshot.entity_type): snapshot
         for snapshot in previous_snapshots
     }
 
@@ -46,7 +46,7 @@ def compare_with_previous_snapshot(
     for current in current_snapshots:
 
         previous = previous_lookup.get(
-            current.entity_name
+            (current.entity_name, current.entity_type)
         )
 
         if previous is None:
