@@ -16,7 +16,8 @@ from models.document import Document
 from models.document_entity import DocumentEntity
 from models.edgar import EdgarFiling
 from research.edgar_dependencies import (
-    AMD, ASML, EUV_CHANNEL, FOUNDRY_CHANNEL, INTEL, LAM, NVIDIA, OPTICS_SUPPLIER, TSMC,
+    AMD, ANALOG_DEVICES, ASML, BROADCOM, EUV_CHANNEL, FOUNDRY_CHANNEL, INTEL, LAM,
+    NVIDIA, OPTICS_SUPPLIER, PERASO, QUALCOMM, TSMC,
     extract_dependencies,
 )
 from research.import_case import save_case
@@ -62,7 +63,7 @@ _PILOTS = (
     FilingPilot(
         slug_prefix="edgar-wafer-foundry",
         title="Wafer foundry dependencies",
-        issuers=(AMD, NVIDIA, TSMC),
+        issuers=(AMD, NVIDIA, TSMC, ANALOG_DEVICES, BROADCOM, QUALCOMM, PERASO),
         channel=FOUNDRY_CHANNEL,
         anchor=TSMC.name,
         question="Which companies report using TSMC and other named foundries, and for which wafers?",
@@ -88,7 +89,7 @@ def build_investigation(
     claims = []
     for filing in cohort:
         source = sources[filing.accession]
-        for dependency in extract_dependencies(filing.issuer, source.content):
+        for dependency in extract_dependencies(filing.issuer, source.content, fiscal_year=fiscal_year):
             if dependency.channel != pilot.channel:
                 continue
             claims.append(DependencyInput(
