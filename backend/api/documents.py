@@ -1,95 +1,51 @@
-from fastapi import APIRouter, Depends
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from api.write_access import require_write_token
 from db.dependencies import get_db
+from ingestion.documents import lock_document_writes, persist_document
 from models.document import Document
 from schemas.document import DocumentCreate
 from schemas.document_response import DocumentResponse
-from fastapi import APIRouter, Depends, HTTPException
-from extraction.entity_extractor import extract_entities
-from models.entity import Entity
-from models.document_entity import DocumentEntity
 
-router = APIRouter(
-    prefix="/documents",
-    tags=["Documents"]
-)
+router = APIRouter(prefix="/documents", tags=["Documents"])
+Database = Annotated[Session, Depends(get_db)]
 
 
 @router.get("/", response_model=list[DocumentResponse])
 def get_documents(
-    db: Session = Depends(get_db)
+    db: Database,
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    before_id: Annotated[int | None, Query(gt=0)] = None,
 ):
-    documents = db.query(Document).all()
+    statement = select(Document).order_by(Document.id.desc()).limit(limit)
+    if before_id is not None:
+        statement = statement.where(Document.id < before_id)
+    return db.scalars(statement).all()
 
-    return documents
 
 @router.get("/{document_id}", response_model=DocumentResponse)
-def get_document(
-    document_id: int,
-    db: Session = Depends(get_db)
-):
-    document = (
-        db.query(Document)
-        .filter(Document.id == document_id)
-        .first()
-    )
-
+def get_document(document_id: int, db: Database):
+    document = db.get(Document, document_id)
     if document is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Document not found"
-        )
-
+        raise HTTPException(404, "Document not found")
     return document
 
-@router.post("/")
-def create_document(
-    document: DocumentCreate,
-    db: Session = Depends(get_db)
-):
-    db_document = Document(
-        title=document.title,
-        content=document.content,
-        source=document.source,
-        source_type=document.source_type,
-        url=document.url
-    )
 
-    db.add(db_document)
-    db.commit()
-    db.refresh(db_document)
+@router.post("/", dependencies=[Depends(require_write_token)], status_code=201)
+def create_document(data: DocumentCreate, db: Database, response: Response):
+    with db.begin():
+        lock_document_writes(db)
+        document, created = persist_document(db, data)
+        document_id = document.id
 
-    entities = extract_entities(document.content)
-
-    for item in entities:
-
-        existing_entity = (
-            db.query(Entity)
-            .filter(Entity.name == item["name"])
-            .first()
-        )
-
-        if existing_entity is None:
-
-            existing_entity = Entity(
-                name=item["name"],
-                entity_type=item["entity_type"]
-            )
-
-            db.add(existing_entity)
-            db.commit()
-            db.refresh(existing_entity)
-
-        link = DocumentEntity(
-            document_id=db_document.id,
-            entity_id=existing_entity.id
-        )
-
-        db.add(link)
-
-    db.commit()
-
+    if not created:
+        response.status_code = 200
     return {
-        "message": "Document created successfully"
+        "id": document_id,
+        "created": created,
+        "message": "Document created successfully" if created else "Document already exists",
     }

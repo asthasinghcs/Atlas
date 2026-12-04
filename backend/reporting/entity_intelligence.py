@@ -1,85 +1,82 @@
 from sqlalchemy.orm import Session
 
-from models.entity import Entity
-from models.document_entity import DocumentEntity
-
-from reporting.influence import (
-    calculate_influence
-)
-
-from reporting.relationship_discovery import (
-    discover_relationships
-)
+from reporting.graph_cache import build_graph_cache
 
 
 def build_entity_intelligence(
     db: Session
 ):
 
+    cache = build_graph_cache(db)
+
+    entity_name_by_id = cache["entity_name_by_id"]
+    entity_type_by_id = cache["entity_type_by_id"]
+    mentions_per_entity = cache["mentions_per_entity"]
+    adjacency = cache["adjacency"]
+    relationship_strength = cache["relationship_strength"]
+
     rankings = []
 
-    entities = (
-        db.query(Entity)
-        .all()
-    )
+    for entity_id, entity_name in entity_name_by_id.items():
 
-    for entity in entities:
+        mentions = mentions_per_entity.get(entity_id, 0)
 
-        mentions = (
-            db.query(DocumentEntity)
-            .filter(
-                DocumentEntity.entity_id
-                == entity.id
+        neighbours = adjacency.get(entity_id, {})
+
+        unique_connections = len(neighbours)
+
+        total_strength = relationship_strength.get(entity_id, 0)
+
+        mention_score = min(mentions * 4, 25)
+
+        connection_score = min(unique_connections * 2, 25)
+
+        relationship_score = min(total_strength, 30)
+
+        diversity_bonus = min(unique_connections * 2, 20)
+
+        influence_score = min(
+            mention_score
+            + connection_score
+            + relationship_score
+            + diversity_bonus,
+            100
+        )
+
+        top_connections = []
+
+        for other_id, count in sorted(
+            neighbours.items(),
+            key=lambda x: x[1],
+            reverse=True
+        )[:10]:
+
+            top_connections.append(
+                {
+                    "name": entity_name_by_id[other_id],
+                    "co_occurrences": count,
+                }
             )
-            .count()
-        )
-
-        influence = calculate_influence(
-            entity.name,
-            mentions,
-            db
-        )
-
-        relationships = discover_relationships(
-            entity.name,
-            db
-        )
 
         rankings.append(
             {
-                "entity":
-                    entity.name,
-
-                "entity_type":
-                    entity.entity_type,
-
-                "mentions":
-                    mentions,
-
-                "relationship_strength":
-                    influence[
-                        "relationship_strength"
-                    ],
-
-                "unique_connections":
-                    influence[
-                        "unique_connections"
-                    ],
-
-                "influence_score":
-                    influence[
-                        "influence_score"
-                    ],
-
-                "top_connections":
-                    relationships
+                "id": entity_id,
+                "entity": entity_name,
+                "entity_type": entity_type_by_id[entity_id],
+                "mentions": mentions,
+                "relationship_strength": total_strength,
+                "unique_connections": unique_connections,
+                "influence_score": influence_score,
+                "top_connections": top_connections,
             }
         )
 
     rankings.sort(
-        key=lambda x:
+        key=lambda x: (
             x["influence_score"],
-        reverse=True
+            x["mentions"],
+        ),
+        reverse=True,
     )
 
     return rankings

@@ -1,79 +1,36 @@
+import logging
+
+from config.news_sources import NEWS_SOURCES
 from db.session import SessionLocal
-
 from ingestion.rss_pipeline import ingest_feed
-
 from trend_engine.snapshot_builder import build_daily_snapshot
-from trend_engine.trend_detector import detect_trends
 
-from reporting.growth_detector import detect_growth
-from reporting.theme_detector import detect_themes
-from reporting.theme_clustering import discover_themes
-
-from datetime import date
+logger = logging.getLogger(__name__)
 
 
-RSS_FEEDS = [
-    "https://feeds.feedburner.com/TechCrunch",
-    "https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml",
-]
+def run() -> int:
+    failures = 0
+    with SessionLocal() as db:
+        for source in NEWS_SOURCES:
+            try:
+                result = ingest_feed(source, db)
+            except Exception:
+                logger.exception("Could not load feed %s", source["name"])
+                failures += 1
+                continue
 
-
-def run():
-
-    db = SessionLocal()
-
-    try:
-
-        print("\n========== ATLAS INGESTION ==========\n")
-
-        for feed in RSS_FEEDS:
-
-            ingest_feed(
-                feed,
-                db
+            failures += result.failed
+            logger.info(
+                "%s: %s new, %s existing, %s failed",
+                source["name"], result.created, result.skipped, result.failed,
             )
 
-        print("RSS ingestion complete.")
-
         snapshot = build_daily_snapshot(db)
+        logger.info("Saved %s entity metrics for %s", snapshot["entities_saved"], snapshot["snapshot_date"])
 
-        print(
-            f"Snapshot created for {snapshot['snapshot_date']}"
-        )
-
-        growth = detect_growth(db)
-
-        trends = detect_trends(
-            db,
-            date.today()
-        )
-
-        themes = detect_themes(db)
-
-        discovered = discover_themes(db)
-
-        print(
-            f"Growth Signals : {len(growth)}"
-        )
-
-        print(
-            f"Trend Signals  : {len(trends)}"
-        )
-
-        print(
-            f"Themes         : {len(themes)}"
-        )
-
-        print(
-            f"Clusters       : {len(discovered)}"
-        )
-
-        print("\n========== COMPLETE ==========\n")
-
-    finally:
-
-        db.close()
+    return int(bool(failures))
 
 
 if __name__ == "__main__":
-    run()
+    logging.basicConfig(level=logging.INFO)
+    raise SystemExit(run())

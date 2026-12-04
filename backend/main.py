@@ -1,4 +1,7 @@
+import os
+
 from fastapi import FastAPI
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from api.documents import router as document_router
 from api.entities import router as entity_router
@@ -27,6 +30,7 @@ from api.cleanup import router as cleanup_router
 from api.themes import router as themes_router
 from api.discovered_themes import router as discovered_themes_router
 from api.knowledge_graph import router as knowledge_graph_router
+from api.research import router as research_router
 from fastapi.middleware.cors import CORSMiddleware
 
 
@@ -37,11 +41,15 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://localhost:5173"
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
     ],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+app.add_middleware(
+    TrustedHostMiddleware,
+    allowed_hosts=os.getenv("ATLAS_ALLOWED_HOSTS", "localhost,127.0.0.1").split(","),
 )
 
 
@@ -72,6 +80,7 @@ app.include_router(cleanup_router)
 app.include_router(themes_router)
 app.include_router(discovered_themes_router)
 app.include_router(knowledge_graph_router)
+app.include_router(research_router)
 
 
 @app.get("/")

@@ -1,40 +1,16 @@
 import { Outlet } from "react-router-dom";
-
-import Sidebar from "../Sidebar/Sidebar";
-import Header from "../Header/Header";
-
 import PageContainer from "../../ui/PageContainer/PageContainer";
-
+import Sidebar from "../Sidebar/Sidebar";
 import "./AppShell.css";
 
-function AppShell() {
-
+export default function AppShell() {
     return (
-
         <div className="app-shell">
-
+            <a className="skip-link" href="#workspace">Skip to workspace</a>
             <Sidebar />
-
-            <div className="app-content">
-
-                <Header />
-
-                <main className="page-content">
-
-                    <PageContainer>
-
-                        <Outlet />
-
-                    </PageContainer>
-
-                </main>
-
-            </div>
-
+            <main className="page-content" id="workspace">
+                <PageContainer><Outlet /></PageContainer>
+            </main>
         </div>
-
     );
-
 }
-
-export default AppShell;

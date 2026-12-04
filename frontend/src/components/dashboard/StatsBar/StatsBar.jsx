@@ -1,3 +1,5 @@
+import Card from "../../ui/Card/Card";
+
 import "./StatsBar.css";
 
 function StatsBar({ dashboard }) {
@@ -8,31 +10,56 @@ function StatsBar({ dashboard }) {
 
     const stats = dashboard.stats;
 
+    const cards = [
+        {
+            label: "Tracked Entities",
+            value: stats.entities
+        },
+        {
+            label: "Document–entity links",
+            value: stats.relationships
+        },
+        {
+            label: "Documents",
+            value: stats.documents
+        },
+        {
+            label: "Average coverage score",
+            value: stats.average_influence
+        }
+    ];
+
     return (
-        <div className="stats-bar">
 
-            <div className="stat-card">
-                <h3>Entities</h3>
-                <p>{stats.entities}</p>
-            </div>
+        <div className="stats-grid">
 
-            <div className="stat-card">
-                <h3>Relationships</h3>
-                <p>{stats.relationships}</p>
-            </div>
+            {cards.map((card) => (
 
-            <div className="stat-card">
-                <h3>Documents</h3>
-                <p>{stats.documents}</p>
-            </div>
+                <Card
+                    key={card.label}
+                    className="stat-card"
+                >
 
-            <div className="stat-card">
-                <h3>Avg Influence</h3>
-                <p>{stats.average_influence}</p>
-            </div>
+                    <p className="stat-label">
+
+                        {card.label}
+
+                    </p>
+
+                    <h2 className="stat-value">
+
+                        {card.value}
+
+                    </h2>
+
+                </Card>
+
+            ))}
 
         </div>
+
     );
+
 }
 
 export default StatsBar;

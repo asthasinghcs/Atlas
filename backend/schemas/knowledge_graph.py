@@ -1,19 +1,10 @@
 from pydantic import BaseModel
-from typing import Literal
 
 
 class GraphNode(BaseModel):
     id: str
     label: str
-    type: Literal[
-        "person",
-        "organization",
-        "location",
-        "product",
-        "event",
-        "theme",
-        "document",
-    ]
+    type: str
     frequency: int
 
 

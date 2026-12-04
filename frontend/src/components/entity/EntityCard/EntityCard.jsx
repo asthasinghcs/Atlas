@@ -1,22 +1,64 @@
+import Card from "../../ui/Card/Card";
+
 import "./EntityCard.css";
 
 function EntityCard({ entity }) {
 
     return (
 
-        <div className="entity-card">
+        <Card className="entity-card">
 
-            <h3>{entity.entity}</h3>
+            <div className="entity-card-header">
 
-            <p>Type: {entity.entity_type}</p>
+                <div>
 
-            <p>Influence: {entity.influence_score}</p>
+                    <h3 className="entity-name">
+                        {entity.entity}
+                    </h3>
 
-            <p>Mentions: {entity.mentions}</p>
+                    <p className="entity-type">
+                        {entity.entity_type || "Tracked Entity"}
+                    </p>
 
-            <p>Relationships: {entity.relationship_strength}</p>
+                </div>
 
-        </div>
+                <div className="entity-rank">
+
+                    #{entity.rank ?? "-"}
+
+                </div>
+
+            </div>
+
+            <div className="entity-metrics">
+
+                <div className="metric">
+
+                    <span>Influence</span>
+
+                    <strong>{entity.influence_score}</strong>
+
+                </div>
+
+                <div className="metric">
+
+                    <span>Mentions</span>
+
+                    <strong>{entity.mentions}</strong>
+
+                </div>
+
+                <div className="metric">
+
+                    <span>Connections</span>
+
+                    <strong>{entity.unique_connections}</strong>
+
+                </div>
+
+            </div>
+
+        </Card>
 
     );
 

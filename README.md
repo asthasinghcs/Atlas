@@ -1,11 +1,79 @@
 # Atlas
 
-Atlas is a Multi-Agent Trend Intelligence Engine that ingests information from news, research papers, and government sources, extracts entities and relationships, builds a knowledge graph, detects emerging trends, performs evidence-based reasoning, and generates confidence-scored reports.
+Atlas is a personal capital intelligence workstation. It helps an analyst turn company disclosures and other sources into a reviewable record of how a risk could travel through a business or industry.
 
-## Vision
+The first workflow follows an optics supplier through a disclosed dependency at ASML to a conditional downstream exposure in TSMC’s planned High-NA EUV adoption. The case includes two dated revisions and links to the original sources for each relationship.
 
-Transform raw information into structured intelligence.
+![Atlas research workbench showing the EUV investigation and source ledger](docs/screenshots/research-workbench.png)
 
-## Status
+## Try the research workflow
 
-Version 1 Development
+Install Python 3.12 and Node.js 22. For a local demo, use SQLite. For day-to-day ingestion, use PostgreSQL 17 and set `ATLAS_DATABASE_URL` or the `POSTGRES_*` values from [backend/.env.example](backend/.env.example).
+
+From the repository root:
+
+```sh
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+On PowerShell, activate the environment with `.venv\Scripts\Activate.ps1`.
+
+Set `ATLAS_DATABASE_URL` in the backend shell:
+
+```sh
+export ATLAS_DATABASE_URL=sqlite:///./atlas.sqlite3
+```
+
+On PowerShell, use `$env:ATLAS_DATABASE_URL = 'sqlite:///./atlas.sqlite3'`.
+
+```sh
+python -m alembic upgrade head
+python -m research.import_case ../examples/research/euv-01.json
+python -m research.import_case ../examples/research/euv-02.json
+python -m uvicorn main:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal, from the repository root:
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Open [Atlas on localhost](http://localhost:5173). Select the second-order path to inspect its two supporting disclosures, then switch to the earlier revision to see the narrower hypothesis. Revision URLs are shareable within the same Atlas workspace.
+
+## How the research records work
+
+- A research revision captures a question, a hypothesis, assumptions, open questions, and typed dependencies. Every dependency cites an exact character span in a stored source, with a publisher, publication date, link, and location.
+- An analyst reviews the scope and tags each passage as supporting, qualifying, or contradicting a dependency. Contested dependencies remain visible in the ledger and are excluded from computed paths. The path engine follows links from supplier to consumer and only joins a second hop in the same analyst-assigned product channel.
+- The research importer appends revisions in date order and can safely repeat an identical import. Historical revisions keep their original evidence and analyst notes. The source bundle in `examples/research` demonstrates the import format.
+- An updated source at an existing URL receives a new stored document. Earlier revisions still reference the original content.
+- RSS ingestion and the co-mention screen provide discovery signals. Co-mentions indicate shared documents. The research workflow uses a separate typed relationship model for source-backed claims.
+
+## Operations
+
+- **Existing databases.** Back up the database before applying migrations. The initial migration adopts the existing legacy tables and creates missing tables. The next migration adds research tables. Run `python -m alembic upgrade head` once before starting the API.
+- **Feed ingestion.** Install the English spaCy model with `python -m spacy download en_core_web_sm`, then run `python -m run_ingestion` from `backend`. The worker reads configured HTTPS feeds with bounded reads and stores their supplied contents. Schedule this command externally for recurring ingestion.
+- **Private workspace.** The API is intended for local use. Read endpoints can return stored research and documents. Keep it on loopback or place it behind your authenticated gateway before sharing it. Set explicitly allowed hosts with `ATLAS_ALLOWED_HOSTS` when required by the gateway. The dev frontend proxies `/api` to the backend. Configure the same proxy if serving a built frontend.
+- **Writes.** Research revisions are imported locally. HTTP document creation, maintenance snapshots, and cleanup require an explicit bearer token of at least 32 characters via `ATLAS_WRITE_TOKEN`. Keep the token server-side.
+
+## Checks
+
+```sh
+# In backend/
+python -m pip install -r requirements-dev.txt
+python -m unittest discover -s tests -v
+
+# In frontend/
+npm ci
+npm run lint
+npm run build
+```
+
+Set `ATLAS_TEST_POSTGRES_URL` to a disposable PostgreSQL instance for the migration and concurrent retry integration test. CI runs that integration test against PostgreSQL 17.
+
+[Implementation status](docs/roadmap/current-state.md) · [Roadmap](docs/roadmap/roadmap.md)

@@ -1,26 +1,103 @@
-.entity-card {
+.entity-card{
 
-    background: #111827;
+    gap:20px;
 
-    border: 1px solid #1f2937;
-
-    border-radius: 12px;
-
-    padding: 16px;
-
-    margin-bottom: 16px;
 }
 
-.entity-card h3 {
+.entity-card-header{
 
-    margin-bottom: 12px;
+    display:flex;
 
-    color: white;
+    justify-content:space-between;
+
+    align-items:flex-start;
+
 }
 
-.entity-card p {
+.entity-name{
 
-    color: #cbd5e1;
+    margin:0;
 
-    margin: 4px 0;
+    font-size:1.1rem;
+
+    font-weight:700;
+
+}
+
+.entity-type{
+
+    margin-top:6px;
+
+    color:var(--text-muted);
+
+    font-size:.85rem;
+
+}
+
+.entity-rank{
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:center;
+
+    width:42px;
+
+    height:42px;
+
+    border-radius:50%;
+
+    background:rgba(139,92,246,.15);
+
+    color:var(--color-primary);
+
+    font-weight:700;
+
+}
+
+.entity-metrics{
+
+    display:grid;
+
+    grid-template-columns:repeat(3,1fr);
+
+    gap:16px;
+
+}
+
+.metric{
+
+    display:flex;
+
+    flex-direction:column;
+
+    gap:6px;
+
+    padding:14px;
+
+    border-radius:12px;
+
+    background:rgba(255,255,255,.025);
+
+}
+
+.metric span{
+
+    color:var(--text-muted);
+
+    font-size:.8rem;
+
+    text-transform:uppercase;
+
+    letter-spacing:.05em;
+
+}
+
+.metric strong{
+
+    font-size:1.2rem;
+
+    color:var(--text-primary);
+
 }

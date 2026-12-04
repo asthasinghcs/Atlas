@@ -16,7 +16,7 @@ def generate_executive_brief(
     report = []
 
     report.append(
-        "Atlas Executive Intelligence Brief"
+        "Corpus coverage"
     )
 
     report.append("")
@@ -27,9 +27,9 @@ def generate_executive_brief(
     )
 
     report.append(
-        f"The most influential organization is "
+        f"The highest coverage score belongs to "
         f"{top['entity']} "
-        f"(Influence Score: {top['influence_score']})."
+        f"(score: {top['influence_score']})."
     )
 
     if themes:
