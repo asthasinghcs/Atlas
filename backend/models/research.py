@@ -24,6 +24,7 @@ class ResearchRevision(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     case_slug: Mapped[str] = mapped_column(ForeignKey("research_cases.slug"))
     version: Mapped[int]
+    origin: Mapped[str] = mapped_column(String(12), server_default="analyst")
     fingerprint: Mapped[str] = mapped_column(String(64))
     as_of: Mapped[date] = mapped_column(Date)
     title: Mapped[str] = mapped_column(String(160))

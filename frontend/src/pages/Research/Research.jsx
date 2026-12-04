@@ -61,7 +61,9 @@ function Investigation({ record, onRevisionChange }) {
         <article className="investigation">
             <header className="investigation-header">
                 <div>
-                    <p className="eyebrow">Supply-chain investigation</p>
+                    <p className="eyebrow">
+                        {record.origin === "edgar" ? "SEC filing analysis" : "Supply-chain investigation"}
+                    </p>
                     <h2>{record.title}</h2>
                     <p className="investigation-question">{record.question}</p>
                 </div>

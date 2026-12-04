@@ -27,7 +27,8 @@ def list_cases(db: Session) -> list[RevisionSummary]:
 
 def summary(revision: ResearchRevision) -> RevisionSummary:
     return RevisionSummary(
-        slug=revision.case_slug, title=revision.title, as_of=revision.as_of, version=revision.version
+        slug=revision.case_slug, title=revision.title, as_of=revision.as_of, version=revision.version,
+        origin=revision.origin,
     )
 
 
@@ -41,6 +42,7 @@ def dependency_result(dependency: Dependency) -> DependencyResult:
             published_at=document.published_at.replace(tzinfo=timezone.utc),
             locator=item.locator, stance=item.stance,
             excerpt=document.content[item.excerpt_start:item.excerpt_end], note=item.note,
+            excerpt_start=item.excerpt_start, excerpt_end=item.excerpt_end,
         ))
 
     stances = {item.stance for item in evidence}
