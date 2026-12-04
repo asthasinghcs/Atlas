@@ -9,10 +9,15 @@ LAM = Issuer(707549, "Lam Research", "10-K")
 AMD = Issuer(2488, "AMD", "10-K")
 NVIDIA = Issuer(1045810, "NVIDIA", "10-K")
 TSMC = Issuer(1046179, "TSMC", "20-F")
+ANALOG_DEVICES = Issuer(6281, "Analog Devices", "10-K")
+BROADCOM = Issuer(1730168, "Broadcom", "10-K")
+QUALCOMM = Issuer(804328, "Qualcomm", "10-K")
+PERASO = Issuer(890394, "Peraso", "10-K")
 
 OPTICS_SUPPLIER = "Carl Zeiss SMT"
 EUV_CHANNEL = "euv-lithography"
 FOUNDRY_CHANNEL = "wafer-foundry"
+_TSMC_NAME = r"(?:Taiwan Semiconductor Manufacturing Company(?: Limited)? \(TSMC\)|TSMC)"
 
 
 @dataclass(frozen=True)
@@ -91,6 +96,38 @@ _RULES = {
             ),
         ),
     ),
+    ANALOG_DEVICES: (
+        DisclosureRule(
+            (TSMC.name,), "One of the named third-party wafer foundries", FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r"We currently source more than half of our wafer requirements annually from "
+                r"third-party wafer(?: fabrication)? foundries, (?:including|such as) "
+                + _TSMC_NAME + r" and others"
+            ),
+        ),
+    ),
+    BROADCOM: (
+        DisclosureRule(
+            (TSMC.name,), "Approximately {share}% of contract-manufactured wafers in FY{fiscal_year}", FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r"During fiscal year (?P<fiscal_year>[0-9]{4}), approximately "
+                r"(?P<share>100(?:\.0{1,2})?|[1-9][0-9]?(?:\.[0-9]{1,2})?)% of the wafers manufactured "
+                r"by our (?:CMs|contract manufacturers) were produced by TSMC"
+            ),
+        ),
+    ),
+    QUALCOMM: (
+        DisclosureRule(
+            (TSMC.name, "Samsung Electronics", "GlobalFoundries"),
+            "One of the primary foundries for digital, analog/mixed-signal, RF and power-management ICs",
+            FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r"The primary foundry suppliers for our (?:various )?"
+                r"digital, analog/mixed-signal, RF and PM integrated circuits include "
+                + _TSMC_NAME + r", Samsung Electronics,? and Global(?: )?Foundries"
+            ),
+        ),
+    ),
 }
 
 _SENTENCE_START = re.compile(r"[.!?](?:\s|$)")
@@ -101,10 +138,17 @@ _UNCERTAIN = re.compile(
 _OTHER_RECIPIENT = re.compile(r"\s+(?:only|elsewhere)?\s*for (?:another|other)\b", re.IGNORECASE)
 
 
-def extract_dependencies(issuer: Issuer, content: str) -> list[ReportedDependency]:
+def extract_dependencies(
+    issuer: Issuer, content: str, *, fiscal_year: int | None = None,
+) -> list[ReportedDependency]:
     dependencies = []
     for rule in _RULES.get(issuer, ()):
         for match in rule.pattern.finditer(content):
+            fields = match.groupdict()
+            disclosed_year = fields.get("fiscal_year")
+            if disclosed_year is not None and int(disclosed_year) != fiscal_year:
+                continue
+
             previous = content[max(0, match.start() - 700):match.start()]
             prefix = _SENTENCE_START.split(previous)[-1]
             suffix = content[match.end():match.end() + 40]
@@ -112,9 +156,10 @@ def extract_dependencies(issuer: Issuer, content: str) -> list[ReportedDependenc
                 continue
 
             line = 1 + content.count("\n", 0, match.start())
+            scope = rule.scope.format_map(fields)
             dependencies.extend(
                 ReportedDependency(
-                    issuer.name, supplier, rule.scope, rule.channel, match.start(), match.end(), line,
+                    issuer.name, supplier, scope, rule.channel, match.start(), match.end(), line,
                 )
                 for supplier in rule.suppliers
             )
