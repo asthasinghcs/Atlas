@@ -8,7 +8,7 @@ The live workflow is versioned supply-chain investigation. The EUV example maps 
 
 The research store uses PostgreSQL tables managed by Alembic. SQLite supports the local demo. The importer records exact source spans, rejects future-dated sources for a version, and preserves previous revisions. Traversal is capped at two hops. Each inferred path is conditional on the investigation’s assumptions and analyst-assigned product channel.
 
-The semiconductor pilot also imports original annual SEC filings for ASML, Intel, and Lam Research. It checks filing identities against EDGAR CIKs, stores normalized text by accession, and proposes named EUV dependencies with exact source ranges. The FY2025 regression fixtures validate two named links and an unnamed-supplier disclosure that produces no dependency.
+The semiconductor pilot also imports original annual SEC filings for ASML, Intel, and Lam Research. It checks filing identities against EDGAR CIKs, stores normalized text by accession, and proposes named EUV dependencies with exact source ranges. A live FY2025 acceptance run downloaded all three complete filings directly from EDGAR and verified both named links and their stored excerpts. The Lam Research filing was stored without creating a dependency.
 
 ## Corpus signals
 
