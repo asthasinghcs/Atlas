@@ -14,13 +14,15 @@ from sqlalchemy.orm import Session
 from ingestion.edgar import import_industry
 from ingestion.edgar_client import ARCHIVE, EdgarClient
 from models import Document, EdgarFiling
-from research.edgar_dependencies import PERASO
+from research.edgar_dependencies import MARVELL, PERASO
 from research.read import read_case
 from test_edgar import EXPECTED, EUV_SLUG, FOUNDRY_EXPECTED, FOUNDRY_PATHS, FOUNDRY_SLUG, INITIAL_REVISIONS, META
 
 
 # SHA-256 of the reviewed FY2025 filing passages after collapsing whitespace.
 QUALCOMM_PASSAGE = "4c5623e7b109cf7f1cdad35aff0e500f173c7a827c84d6a1fb76654fbc32652d"
+CIRRUS_PASSAGE = "c7d91e1fa7ca4cf186db998ec031c6d82f246d90b7468e497360345e1dc404d0"
+MAXLINEAR_PASSAGE = "9052ba6d9240a8a18149229553dda51c895387c7872a2361327bed482794bea5"
 FOUNDRY_PASSAGES = {
     ("AMD", "TSMC"): "57b399d6d6833abb3128de3217b6515cb1d8b265263ff668f02440f59e08d882",
     ("AMD", "GlobalFoundries"): "3f6e72dfada864fb372c54c7dbfce53c46b02404a9a82fbe863f669ddd7f9670",
@@ -31,6 +33,12 @@ FOUNDRY_PASSAGES = {
     ("Qualcomm", "TSMC"): QUALCOMM_PASSAGE,
     ("Qualcomm", "Samsung Electronics"): QUALCOMM_PASSAGE,
     ("Qualcomm", "GlobalFoundries"): QUALCOMM_PASSAGE,
+    ("Ambarella", "Samsung Electronics"): "e6b89573d76597c3d54c7e6204f2e1e36b649fdf38cabcb339f888fa4935612a",
+    ("Cirrus Logic", "GlobalFoundries"): CIRRUS_PASSAGE,
+    ("Cirrus Logic", "TSMC"): CIRRUS_PASSAGE,
+    ("GSI Technology", "TSMC"): "cfd49335cfe0d46bafd0d20ce05c0041ebb0abc1645082d041f2ed6d1f8e7f0d",
+    ("MaxLinear", "TSMC"): MAXLINEAR_PASSAGE,
+    ("MaxLinear", "United Microelectronics Corporation"): MAXLINEAR_PASSAGE,
 }
 
 
@@ -46,7 +54,7 @@ class LiveEdgarTest(unittest.TestCase):
         with requests.Session() as http, Session(engine) as db:
             client = EdgarClient(http, os.getenv("ATLAS_SEC_USER_AGENT", ""))
             result = import_industry(db, client, 2025)
-            self.assertEqual((result.filings, result.new_filings, result.dependencies), (10, 10, 11))
+            self.assertEqual((result.filings, result.new_filings, result.dependencies), (15, 15, 17))
             self.assertEqual(result.revisions, INITIAL_REVISIONS)
 
         with Session(engine) as db:
@@ -87,6 +95,8 @@ class LiveEdgarTest(unittest.TestCase):
                 "discontinued the foundry process used to produce such wafers.",
                 peraso,
             )
+            marvell = " ".join(rows[MARVELL.cik][1].content.split())
+            self.assertIn("engage independent foundries to manufacture integrated circuits", marvell)
 
             for dependency in [*euv.dependencies, *foundries.dependencies]:
                 evidence, = dependency.evidence

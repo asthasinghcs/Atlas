@@ -16,8 +16,9 @@ from models.document import Document
 from models.document_entity import DocumentEntity
 from models.edgar import EdgarFiling
 from research.edgar_dependencies import (
-    AMD, ANALOG_DEVICES, ASML, BROADCOM, EUV_CHANNEL, FOUNDRY_CHANNEL, INTEL, LAM,
-    NVIDIA, OPTICS_SUPPLIER, PERASO, QUALCOMM, TSMC,
+    AMBARELLA, AMD, ANALOG_DEVICES, ASML, BROADCOM, CIRRUS_LOGIC, EUV_CHANNEL,
+    FOUNDRY_CHANNEL, GSI_TECHNOLOGY, INTEL, LAM, MARVELL, MAXLINEAR, NVIDIA,
+    OPTICS_SUPPLIER, PERASO, QUALCOMM, TSMC,
     extract_dependencies,
 )
 from research.import_case import save_case
@@ -63,7 +64,10 @@ _PILOTS = (
     FilingPilot(
         slug_prefix="edgar-wafer-foundry",
         title="Wafer foundry dependencies",
-        issuers=(AMD, NVIDIA, TSMC, ANALOG_DEVICES, BROADCOM, QUALCOMM, PERASO),
+        issuers=(
+            AMD, NVIDIA, TSMC, ANALOG_DEVICES, BROADCOM, QUALCOMM, PERASO,
+            AMBARELLA, CIRRUS_LOGIC, GSI_TECHNOLOGY, MAXLINEAR, MARVELL,
+        ),
         channel=FOUNDRY_CHANNEL,
         anchor=TSMC.name,
         question="Which companies report using TSMC and other named foundries, and for which wafers?",
