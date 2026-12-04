@@ -16,9 +16,9 @@ from models.document import Document
 from models.document_entity import DocumentEntity
 from models.edgar import EdgarFiling
 from research.edgar_dependencies import (
-    AMBARELLA, AMD, ANALOG_DEVICES, ASML, BROADCOM, CIRRUS_LOGIC, EUV_CHANNEL,
-    FOUNDRY_CHANNEL, GSI_TECHNOLOGY, INTEL, LAM, MARVELL, MAXLINEAR, NVIDIA,
-    OPTICS_SUPPLIER, PERASO, QUALCOMM, TSMC,
+    AMBARELLA, AMD, ANALOG_DEVICES, ASML, ASTERA_LABS, BROADCOM, CIRRUS_LOGIC, CREDO,
+    EUV_CHANNEL, FOUNDRY_CHANNEL, GCT, GSI_TECHNOLOGY, INTEL, LAM, MARVELL, MAXLINEAR,
+    NVIDIA, ONSEMI, OPTICS_SUPPLIER, PERASO, POWER_INTEGRATIONS, QUALCOMM, TSMC,
     extract_dependencies,
 )
 from research.import_case import save_case
@@ -67,6 +67,7 @@ _PILOTS = (
         issuers=(
             AMD, NVIDIA, TSMC, ANALOG_DEVICES, BROADCOM, QUALCOMM, PERASO,
             AMBARELLA, CIRRUS_LOGIC, GSI_TECHNOLOGY, MAXLINEAR, MARVELL,
+            ASTERA_LABS, CREDO, GCT, POWER_INTEGRATIONS, ONSEMI,
         ),
         channel=FOUNDRY_CHANNEL,
         anchor=TSMC.name,

@@ -18,6 +18,11 @@ CIRRUS_LOGIC = Issuer(772406, "Cirrus Logic", "10-K")
 GSI_TECHNOLOGY = Issuer(1126741, "GSI Technology", "10-K")
 MAXLINEAR = Issuer(1288469, "MaxLinear", "10-K")
 MARVELL = Issuer(1835632, "Marvell", "10-K")
+ASTERA_LABS = Issuer(1736297, "Astera Labs", "10-K")
+CREDO = Issuer(1807794, "Credo Technology Group", "10-K")
+GCT = Issuer(1851961, "GCT Semiconductor", "10-K")
+POWER_INTEGRATIONS = Issuer(833640, "Power Integrations", "10-K")
+ONSEMI = Issuer(1097864, "onsemi", "10-K")
 
 OPTICS_SUPPLIER = "Carl Zeiss SMT"
 EUV_CHANNEL = "euv-lithography"
@@ -171,6 +176,59 @@ _RULES = {
             disclosure_pattern(
                 r"Currently, a large portion of our products are manufactured by TSMC,? and UMC,? "
                 r"at foundries located in Taiwan, Singapore, and China"
+            ),
+        ),
+    ),
+    ASTERA_LABS: (
+        DisclosureRule(
+            (TSMC.name,), "Fabrication of all integrated circuits", FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r"We use a fabless manufacturing model and partner with TSMC to fabricate all of our ICs"
+            ),
+        ),
+    ),
+    CREDO: (
+        DisclosureRule(
+            (TSMC.name,), "Exclusive producer of semiconductor wafers in FY{fiscal_year}", FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r"In fiscal year (?P<fiscal_year>[0-9]{4}), we exclusively used "
+                + _TSMC_NAME + r" for semiconductor wafer production"
+            ),
+        ),
+    ),
+    GCT: (
+        DisclosureRule(
+            ("Samsung Electronics",), "28 nm for 4G baseband modems and 8 nm for 5G baseband modems",
+            FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r"From Samsung Foundry, we currently use 28(?: )?nm mixed-signal and digital "
+                r'Complementary Metal-Oxide-Semiconductor \(["“]CMOS["”]\) production processes '
+                r"for 4G baseband modem, and 8(?: )?nm technology for 5G baseband modem products"
+            ),
+        ),
+        DisclosureRule(
+            ("United Microelectronics Corporation",), "4G baseband, 4G RF and 5G RF", FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r"From UMC, we currently use 110 RF production process for 4G RF only, and "
+                r"40(?: )?nm RF, mixed-signal and digital CMOS production processes for 4G baseband, 4G RF and 5G RF"
+            ),
+        ),
+        DisclosureRule(
+            (TSMC.name,), "40 nm for 4G RF only", FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r"From TSMC, we currently use 40(?: )?nm RF, mixed-signal and digital CMOS production processes "
+                r"for 4G RF only"
+            ),
+        ),
+    ),
+    POWER_INTEGRATIONS: (
+        DisclosureRule(
+            ("Lapis Semiconductor", "Seiko Epson", "X-FAB Semiconductor Foundries"),
+            "One of three contracted foundries for the vast majority of silicon wafers", FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r"We contract with three foundries for the manufacture of the vast majority of our silicon wafers: "
+                r"\(1\) Lapis Semiconductor Co\., Ltd\., or Lapis, (?:\(formerly OKI Electric Industry\), )?"
+                r"\(2\) Seiko Epson Corporation, or Epson,? and \(3\) X-FAB Semiconductor Foundries AG, or X-FAB"
             ),
         ),
     ),
