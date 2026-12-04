@@ -1,5 +1,7 @@
 # Atlas Storage Architecture
 
+This early design describes proposed infrastructure. See the [current implementation](../roadmap/current-state.md) for the PostgreSQL research store and supported workflows.
+
 ## Overview
 
 Atlas uses three storage systems because different types of data have different access patterns.

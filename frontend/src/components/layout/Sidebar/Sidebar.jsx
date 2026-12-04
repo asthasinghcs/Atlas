@@ -1,67 +1,27 @@
-import { NavLink } from "react-router-dom";
-
-import navigation from "./navigation";
-
+import { Link, NavLink } from "react-router-dom";
 import "./Sidebar.css";
 
-function Sidebar() {
+const sections = [
+    { path: "/", label: "Research" },
+    { path: "/signals", label: "Signals" },
+    { path: "/graph", label: "Co-mentions" },
+];
+
+export default function Sidebar() {
     return (
         <aside className="sidebar">
-
-            <div className="sidebar-brand">
-
-                <h1>ATLAS</h1>
-
-                <p>Intelligence OS</p>
-
-            </div>
-
-            <nav className="sidebar-nav">
-
-                {navigation.map((group) => (
-                    <div
-                        key={group.section ?? "root"}
-                        className="nav-group"
-                    >
-
-                        {group.section && (
-                            <p className="nav-section">
-                                {group.section}
-                            </p>
-                        )}
-
-                        {group.items.map((item) => (
-                            <NavLink
-                                key={item.path}
-                                to={item.path}
-                                className={({ isActive }) =>
-                                    isActive
-                                        ? "nav-link active"
-                                        : "nav-link"
-                                }
-                            >
-                                {item.label}
-                            </NavLink>
-                        ))}
-
-                    </div>
+            <Link className="sidebar-brand" to="/">
+                <span className="brand-mark" aria-hidden="true">A</span>
+                <span>
+                    <strong>Atlas</strong>
+                    <small>Capital intelligence</small>
+                </span>
+            </Link>
+            <nav className="sidebar-nav" aria-label="Workspace">
+                {sections.map(({ path, label }) => (
+                    <NavLink key={path} to={path} end={path === "/"}>{label}</NavLink>
                 ))}
-
             </nav>
-
-            <div className="sidebar-footer">
-
-                <NavLink
-                    to="/settings"
-                    className="nav-link"
-                >
-                    Settings
-                </NavLink>
-
-            </div>
-
         </aside>
     );
 }
-
-export default Sidebar;

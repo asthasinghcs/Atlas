@@ -1,5 +1,7 @@
 # Atlas Backend Architecture
 
+This early design records proposed service boundaries. See the [current implementation](../roadmap/current-state.md) for the active backend.
+
 ## Overview
 
 The backend is organized by responsibility.

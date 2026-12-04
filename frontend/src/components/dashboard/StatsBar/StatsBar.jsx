@@ -16,7 +16,7 @@ function StatsBar({ dashboard }) {
             value: stats.entities
         },
         {
-            label: "Relationships",
+            label: "Document–entity links",
             value: stats.relationships
         },
         {
@@ -24,7 +24,7 @@ function StatsBar({ dashboard }) {
             value: stats.documents
         },
         {
-            label: "Average Influence",
+            label: "Average coverage score",
             value: stats.average_influence
         }
     ];

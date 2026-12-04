@@ -1,22 +1,27 @@
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+@import "./variables.css";
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+    color-scheme: dark;
+    --bg-app: #141419;
+    --surface-primary: #19191f;
+    --surface-secondary: #22222b;
+    --border-primary: #33333e;
+    --text-primary: #f2f0f5;
+    --text-secondary: #bebbc9;
+    --text-muted: #aaa6b8;
+    --color-primary: #c4adff;
+    --color-secondary: #7bcebc;
+    --color-warning: #f0be80;
 }
 
 body {
-
-    background: #0b1020;
-
-    color: #f4f7fb;
-
-    font-family:
-        Inter,
-        Segoe UI,
-        sans-serif;
+    background: var(--bg-app);
+    color: var(--text-primary);
+    font: 14px/1.5 "Inter Variable", Inter, system-ui, sans-serif;
 }
 
-#root {
-
-    min-height: 100vh;
-}
+button, input, select { font: inherit; }
+a { color: var(--color-primary); }
+:focus-visible { outline: 2px solid var(--color-secondary); outline-offset: 3px; }

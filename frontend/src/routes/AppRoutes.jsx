@@ -1,58 +1,18 @@
-import { Routes, Route } from "react-router-dom";
-
+import { Link, Route, Routes } from "react-router-dom";
 import AppShell from "../components/layout/AppShell/AppShell";
-
 import Dashboard from "../pages/Dashboard/Dashboard";
-import Entities from "../pages/Entities/Entities";
 import KnowledgeGraph from "../pages/KnowledgeGraph/KnowledgeGraph";
-import Timeline from "../pages/Timeline/Timeline";
-import Reports from "../pages/Reports/Reports";
-import Search from "../pages/Search/Search";
+import Research from "../pages/Research/Research";
 
-function AppRoutes() {
-
+export default function AppRoutes() {
     return (
-
         <Routes>
-
             <Route element={<AppShell />}>
-
-                <Route
-                    path="/"
-                    element={<Dashboard />}
-                />
-
-                <Route
-                    path="/entities"
-                    element={<Entities />}
-                />
-
-                <Route
-                    path="/graph"
-                    element={<KnowledgeGraph />}
-                />
-
-                <Route
-                    path="/timeline"
-                    element={<Timeline />}
-                />
-
-                <Route
-                    path="/reports"
-                    element={<Reports />}
-                />
-
-                <Route
-                    path="/search"
-                    element={<Search />}
-                />
-
+                <Route index element={<Research />} />
+                <Route path="/signals" element={<Dashboard />} />
+                <Route path="/graph" element={<KnowledgeGraph />} />
+                <Route path="*" element={<><h1>Page unavailable</h1><Link to="/">Open Research</Link></>} />
             </Route>
-
         </Routes>
-
     );
-
 }
-
-export default AppRoutes;

@@ -1,0 +1,14 @@
+.co-mentions { max-width: 850px; }
+.co-mentions h1 { margin-bottom: 6px; font-size: 30px; letter-spacing: -.04em; }
+.co-mentions p { color: var(--text-secondary); margin-bottom: 18px; }
+.co-mentions label { display: grid; gap: 6px; max-width: 300px; margin: 18px 0; }
+.co-mentions input {
+    background: var(--surface-primary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-primary);
+    padding: 8px 10px;
+}
+.table-wrap { overflow-x: auto; }
+.co-mentions table { width: 100%; text-align: left; border-collapse: collapse; }
+.co-mentions th, .co-mentions td { padding: 10px; border-bottom: 1px solid var(--border-primary); }
+.co-mentions th:last-child, .co-mentions td:last-child { text-align: right; }
