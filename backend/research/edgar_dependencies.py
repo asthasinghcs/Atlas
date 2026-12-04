@@ -10,31 +10,35 @@ ISSUERS = (ASML, INTEL, LAM)
 OPTICS_SUPPLIER = "Carl Zeiss SMT"
 CHANNEL = "euv-lithography"
 
+
+def disclosure_pattern(pattern: str) -> re.Pattern[str]:
+    # SEC HTML may put each visual line in a separate block.
+    return re.compile(pattern.replace(" ", r"[ \n]+"), re.IGNORECASE)
+
+
 # Each rule expects a first-party disclosure from a specific filer and
 # requires a named supplier, an affirmative role, and a compatible product.
 _RULES = {
     ASML: (
         OPTICS_SUPPLIER,
         "Critical lithography optics",
-        re.compile(
+        disclosure_pattern(
             r"(?<![\w-])Carl Zeiss SMT(?: GmbH)?(?:"
             r", our sole supplier of lenses, mirrors, illuminators, collectors and other critical optical components"
             r"| is our single supplier, and we are their single customer, of optical columns for lithography systems"
             r")(?![\w-])",
-            re.IGNORECASE,
         ),
     ),
     INTEL: (
         ASML.name,
         "EUV lithography tools",
-        re.compile(
+        disclosure_pattern(
             r"(?<![\w-])ASML(?: Holding N\.V\. \(ASML\))? is (?:currently )?the sole supplier "
             r"of EUV lithography tools that we are deploying(?![\w-])",
-            re.IGNORECASE,
         ),
     ),
 }
-_SENTENCE_START = re.compile(r"[.!?](?:\s|$)|\n")
+_SENTENCE_START = re.compile(r"[.!?](?:\s|$)")
 _UNCERTAIN = re.compile(
     r"\b(?:if|could|would|might|may|whether|formerly|not|never|no longer|incorrect|untrue)\b",
     re.IGNORECASE,

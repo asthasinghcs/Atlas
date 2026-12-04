@@ -129,8 +129,8 @@ class EdgarTests(unittest.TestCase):
             item = dependency["evidence"][0]
             document = self.http.get(f"/documents/{item['document_id']}").json()
             self.assertEqual(item["publisher"], consumer)
-            self.assertEqual(item["excerpt"], passage)
-            self.assertEqual(document["content"][item["excerpt_start"]:item["excerpt_end"]], passage)
+            self.assertEqual(" ".join(item["excerpt"].split()), passage)
+            self.assertEqual(document["content"][item["excerpt_start"]:item["excerpt_end"]], item["excerpt"])
             issuer = next(issuer for issuer in META if issuer.name == consumer)
             expected_filing = annual_filing(submissions(issuer), issuer, 2025)
             self.assertEqual(item["url"], expected_filing.url)
@@ -150,6 +150,25 @@ class EdgarTests(unittest.TestCase):
             self.assertEqual(db.scalar(select(func.count()).select_from(Document)), 3)
             self.assertEqual(db.scalar(select(func.count()).select_from(ResearchRevision)), 1)
 
+    def test_previously_imported_filing_can_gain_a_dependency_from_cached_text(self):
+        client = EdgarClient(transport(responses()), USER_AGENT)
+        with self.sessions() as db:
+            with patch("ingestion.edgar.extract_dependency", side_effect=lambda issuer, text: (
+                None if issuer == ASML else extract_dependency(issuer, text)
+            )):
+                first = import_industry(db, client, 2025)
+            self.assertEqual((first.new_filings, first.dependencies, first.revision), (3, 1, 1))
+
+            client.session.get.reset_mock()
+            corrected = import_industry(db, client, 2025)
+            self.assertEqual((corrected.new_filings, corrected.dependencies, corrected.revision), (0, 2, 2))
+            self.assertEqual(client.session.get.call_count, 3)
+
+        previous = self.http.get("/research/edgar-euv-2025", params={"version": 1}).json()
+        latest = self.http.get("/research/edgar-euv-2025").json()
+        self.assertEqual([item["consumer"] for item in previous["dependencies"]], ["Intel"])
+        self.assertEqual([item["consumer"] for item in latest["dependencies"]], ["ASML", "Intel"])
+
     def test_evidence_offsets_can_point_deep_into_a_filing(self):
         routes = responses()
         filing = annual_filing(submissions(ASML), ASML, 2025)
@@ -162,7 +181,8 @@ class EdgarTests(unittest.TestCase):
         item = case["dependencies"][0]["evidence"][0]
         self.assertGreater(item["excerpt_start"], 100_000)
         document = self.http.get(f"/documents/{item['document_id']}").json()
-        self.assertEqual(document["content"][item["excerpt_start"]:item["excerpt_end"]], EXPECTED["ASML"][1])
+        self.assertEqual(document["content"][item["excerpt_start"]:item["excerpt_end"]], item["excerpt"])
+        self.assertEqual(" ".join(item["excerpt"].split()), EXPECTED["ASML"][1])
 
     def test_failed_batch_keeps_no_partial_filings_or_case(self):
         routes = responses()
@@ -220,6 +240,7 @@ class EdgarTests(unittest.TestCase):
         for text in (
             "Intel and ASML attended the conference.",
             f"It is not true that {passage}.",
+            f"It is not true that\n{passage}.",
             f"If {passage}, this assumption needs testing.",
             f"Ex-{passage}.",
             passage.replace("sole supplier", "one of many suppliers"),
@@ -237,6 +258,28 @@ class EdgarTests(unittest.TestCase):
             EdgarClient(transport({url: 302}), USER_AGENT).get(url, limit=10)
         with self.assertRaisesRegex(EdgarError, "size limit"):
             EdgarClient(transport({url: b"123"}), USER_AGENT).get(url, limit=2)
+
+    def test_requires_a_declared_contact_before_making_requests(self):
+        session = transport({})
+        for value in ("", "Atlas (+https://example.test)", "name@example.test", "Atlas\n name@example.test"):
+            with self.subTest(value=value), self.assertRaisesRegex(EdgarError, "contact email"):
+                EdgarClient(session, value)
+        session.get.assert_not_called()
+
+    def test_rejected_access_is_reported_as_a_declaration_or_access_issue(self):
+        url = f"{SUBMISSIONS}/CIK{ASML.cik:010d}.json"
+        session = transport({url: 403})
+        with self.assertRaisesRegex(EdgarError, "HTTP 403.*declared contact"):
+            EdgarClient(session, USER_AGENT).get(url, limit=10)
+        session.get.assert_called_once()
+
+    def test_never_sends_operator_contact_to_non_sec_hosts(self):
+        session = transport({})
+        client = EdgarClient(session, USER_AGENT)
+        for url in ("https://sec.gov.example.test/", "http://www.sec.gov/", "https://www.sec.gov@example.test/"):
+            with self.subTest(url=url), self.assertRaisesRegex(EdgarError, "official SEC HTTPS host"):
+                client.get(url, limit=10)
+        session.get.assert_not_called()
 
 
 @unittest.skipUnless(os.getenv("ATLAS_TEST_POSTGRES_URL"), "PostgreSQL integration URL not configured")

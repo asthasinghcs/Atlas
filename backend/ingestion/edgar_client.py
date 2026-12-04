@@ -4,16 +4,19 @@ from html.parser import HTMLParser
 import json
 import re
 from time import monotonic, sleep
+from urllib.parse import urlsplit
 
 import requests
 
 SUBMISSIONS = "https://data.sec.gov/submissions"
 ARCHIVE = "https://www.sec.gov/Archives/edgar/data"
+SEC_HOSTS = frozenset({"data.sec.gov", "www.sec.gov"})
 MAX_TEXT_CHARS = 4_000_000
 MAX_FILING_BYTES = 32 * 1024 * 1024
 MAX_SUBMISSIONS_BYTES = 4 * 1024 * 1024
 ACCESSION = re.compile(r"[0-9]{10}-[0-9]{2}-[0-9]{6}")
 PRIMARY_DOCUMENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*\.html?", re.IGNORECASE)
+CONTACT_EMAIL = re.compile(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,63}")
 
 
 class EdgarError(ValueError):
@@ -73,15 +76,19 @@ def annual_filing(payload: dict, issuer: Issuer, year: int) -> Filing:
 
 class EdgarClient:
     def __init__(self, session: requests.Session, user_agent: str):
-        if not user_agent.strip() or not user_agent.isascii() or any(
+        app_name, _, email = user_agent.strip().rpartition(" ")
+        if not app_name.strip() or not CONTACT_EMAIL.fullmatch(email) or not user_agent.isascii() or any(
             ord(character) < 32 or ord(character) == 127 for character in user_agent
         ):
-            raise EdgarError("Set ATLAS_SEC_USER_AGENT to your application name and operator contact")
+            raise EdgarError("Set ATLAS_SEC_USER_AGENT to your application name followed by a contact email")
         self.session = session
-        self.user_agent = user_agent
+        self.user_agent = f"{app_name.strip()} {email}"
         self.next_request_at = 0.0
 
     def get(self, url: str, limit: int) -> bytes:
+        parsed = urlsplit(url)
+        if parsed.scheme != "https" or parsed.netloc not in SEC_HOSTS:
+            raise EdgarError("EDGAR requests require an official SEC HTTPS host")
         sleep(max(0, self.next_request_at - monotonic()))
         self.next_request_at = monotonic() + 0.5
         deadline = monotonic() + 60
@@ -89,6 +96,11 @@ class EdgarClient:
             url, headers={"User-Agent": self.user_agent}, timeout=(5, 15),
             allow_redirects=False, stream=True,
         ) as response:
+            if response.status_code == 403:
+                raise EdgarError(
+                    f"EDGAR returned HTTP 403 for {url}. "
+                    "Confirm the declared contact and check SEC fair-access guidance before retrying."
+                )
             if response.status_code != 200:
                 raise EdgarError(f"EDGAR returned HTTP {response.status_code} for {url}")
             body = bytearray()
