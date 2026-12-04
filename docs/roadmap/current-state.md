@@ -8,7 +8,7 @@ The live workflow is versioned supply-chain investigation. The EUV example maps 
 
 The research store uses PostgreSQL tables managed by Alembic. SQLite supports the local demo. The importer records exact source spans, rejects future-dated sources for a version, and preserves previous revisions. Traversal is capped at two hops. Each inferred path is conditional on the investigation’s assumptions and analyst-assigned product channel.
 
-The semiconductor pilot imports ten original annual SEC filings, checks identities against EDGAR CIKs, and stores normalized text by accession. Separate investigations track EUV equipment and wafer foundries. The FY2025 acceptance test checks eleven scoped dependency pairs and exact source ranges against the full filings, including disclosures from Analog Devices, Broadcom, and Qualcomm. Lam Research, TSMC, and Peraso enter the corpus without creating a dependency in the supported scopes. Peraso's filing describes a discontinued TSMC memory-wafer process.
+The semiconductor pilot imports 15 original annual SEC filings, checks identities against EDGAR CIKs, and stores normalized text by accession. Separate investigations track EUV equipment and wafer foundries. The FY2025 acceptance test checks 17 scoped dependency pairs and exact source ranges against the full filings. The latest additions include four companies with named foundry links and Marvell as an unnamed-foundry control. Lam Research, TSMC, Peraso, and Marvell enter the corpus without creating a dependency in the supported scopes.
 
 ## Corpus signals
 

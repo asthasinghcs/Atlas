@@ -13,6 +13,11 @@ ANALOG_DEVICES = Issuer(6281, "Analog Devices", "10-K")
 BROADCOM = Issuer(1730168, "Broadcom", "10-K")
 QUALCOMM = Issuer(804328, "Qualcomm", "10-K")
 PERASO = Issuer(890394, "Peraso", "10-K")
+AMBARELLA = Issuer(1280263, "Ambarella", "10-K")
+CIRRUS_LOGIC = Issuer(772406, "Cirrus Logic", "10-K")
+GSI_TECHNOLOGY = Issuer(1126741, "GSI Technology", "10-K")
+MAXLINEAR = Issuer(1288469, "MaxLinear", "10-K")
+MARVELL = Issuer(1835632, "Marvell", "10-K")
 
 OPTICS_SUPPLIER = "Carl Zeiss SMT"
 EUV_CHANNEL = "euv-lithography"
@@ -125,6 +130,47 @@ _RULES = {
                 r"The primary foundry suppliers for our (?:various )?"
                 r"digital, analog/mixed-signal, RF and PM integrated circuits include "
                 + _TSMC_NAME + r", Samsung Electronics,? and Global(?: )?Foundries"
+            ),
+        ),
+    ),
+    AMBARELLA: (
+        DisclosureRule(
+            ("Samsung Electronics",), "Substantial majority of SoCs, with an option for tested die in wafer form",
+            FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r"Currently, the substantial majority of our SoCs are supplied by "
+                r'Samsung Electronics(?: Corporation \(["“]Samsung["”]\))? '
+                r"in facilities located in Austin, Texas and South Korea, from whom we have the option "
+                r"to purchase both fully(?:-| )assembled and tested products as well as tested die in wafer form for assembly"
+            ),
+        ),
+    ),
+    CIRRUS_LOGIC: (
+        DisclosureRule(
+            ("GlobalFoundries", TSMC.name), "One of the primary suppliers of wafers", FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r"We use a variety of foundries in the production of wafers, primarily supplied by "
+                r'GlobalFoundries(?: Inc\.,? \(["“]GlobalFoundries["”]\))? and '
+                r'(?:Taiwan Semiconductor Manufacturing Company,? Limited \(["“]TSMC["”]\)|TSMC)'
+            ),
+        ),
+    ),
+    GSI_TECHNOLOGY: (
+        DisclosureRule(
+            (TSMC.name,), "All SRAM and APU wafers under individually negotiated purchase orders", FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r"Currently, all of our SRAM and APU wafers are manufactured by TSMC "
+                r"under individually negotiated purchase orders"
+            ),
+        ),
+    ),
+    MAXLINEAR: (
+        DisclosureRule(
+            (TSMC.name, "United Microelectronics Corporation"),
+            "One of two foundries named for a large portion of products", FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r"Currently, a large portion of our products are manufactured by TSMC,? and UMC,? "
+                r"at foundries located in Taiwan, Singapore, and China"
             ),
         ),
     ),

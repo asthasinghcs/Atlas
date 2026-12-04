@@ -21,7 +21,8 @@ from ingestion.edgar_client import ARCHIVE, SUBMISSIONS, EdgarClient, EdgarError
 from main import app
 from models import Document, EdgarFiling, ResearchRevision
 from research.edgar_dependencies import (
-    AMD, ANALOG_DEVICES, ASML, BROADCOM, INTEL, LAM, NVIDIA, PERASO, QUALCOMM, TSMC,
+    AMBARELLA, AMD, ANALOG_DEVICES, ASML, BROADCOM, CIRRUS_LOGIC, GSI_TECHNOLOGY,
+    INTEL, LAM, MARVELL, MAXLINEAR, NVIDIA, PERASO, QUALCOMM, TSMC,
     extract_dependencies,
 )
 
@@ -41,8 +42,13 @@ META = {
     BROADCOM: ("0001730168-25-000121", "2025-12-18", "2025-11-02", "avgo-20251102.htm"),
     QUALCOMM: ("0000804328-25-000085", "2025-11-05", "2025-09-28", "qcom-20250928.htm"),
     PERASO: ("0001213900-26-036514", "2026-03-30", "2025-12-31", "ea0282892-10k_peraso.htm"),
+    AMBARELLA: ("0000950170-25-046499", "2025-03-28", "2025-01-31", "amba-20250131.htm"),
+    CIRRUS_LOGIC: ("0000772406-25-000014", "2025-05-23", "2025-03-29", "crus-20250329.htm"),
+    GSI_TECHNOLOGY: ("0001558370-25-008723", "2025-06-18", "2025-03-31", "gsit-20250331x10k.htm"),
+    MAXLINEAR: ("0001288469-26-000011", "2026-01-29", "2025-12-31", "mxl-20251231.htm"),
+    MARVELL: ("0001835632-25-000057", "2025-03-12", "2025-02-01", "mrvl-20250201.htm"),
 }
-FOUNDRY_PATHS = ["AMD", "NVIDIA", "Analog Devices", "Broadcom", "Qualcomm"]
+FOUNDRY_PATHS = ["AMD", "NVIDIA", "Analog Devices", "Broadcom", "Qualcomm", "Cirrus Logic", "GSI Technology", "MaxLinear"]
 NVIDIA_FIXTURE_PASSAGE = "We utilize foundries, such as TSMC and Samsung Electronics, to produce our semiconductor wafers"
 BROADCOM_FIXTURE_PASSAGE = (
     "During fiscal year 2025, approximately 95% of the wafers manufactured by our contract manufacturers "
@@ -52,6 +58,15 @@ QUALCOMM_FIXTURE_FINDING = (
     "One of the primary foundries for digital, analog/mixed-signal, RF and power-management ICs",
     "The primary foundry suppliers for our digital, analog/mixed-signal, RF and PM integrated circuits include "
     "TSMC, Samsung Electronics, and GlobalFoundries",
+)
+CIRRUS_FIXTURE_FINDING = (
+    "One of the primary suppliers of wafers",
+    "We use a variety of foundries in the production of wafers, primarily supplied by GlobalFoundries and TSMC",
+)
+MAXLINEAR_FIXTURE_FINDING = (
+    "One of two foundries named for a large portion of products",
+    "Currently, a large portion of our products are manufactured by TSMC and UMC "
+    "at foundries located in Taiwan, Singapore, and China",
 )
 FOUNDRY_EXPECTED = {
     ("AMD", "TSMC"): (
@@ -73,6 +88,20 @@ FOUNDRY_EXPECTED = {
     ("Qualcomm", "TSMC"): QUALCOMM_FIXTURE_FINDING,
     ("Qualcomm", "Samsung Electronics"): QUALCOMM_FIXTURE_FINDING,
     ("Qualcomm", "GlobalFoundries"): QUALCOMM_FIXTURE_FINDING,
+    ("Ambarella", "Samsung Electronics"): (
+        "Substantial majority of SoCs, with an option for tested die in wafer form",
+        "Currently, the substantial majority of our SoCs are supplied by Samsung Electronics "
+        "in facilities located in Austin, Texas and South Korea, from whom we have the option to purchase both "
+        "fully assembled and tested products as well as tested die in wafer form for assembly",
+    ),
+    ("Cirrus Logic", "GlobalFoundries"): CIRRUS_FIXTURE_FINDING,
+    ("Cirrus Logic", "TSMC"): CIRRUS_FIXTURE_FINDING,
+    ("GSI Technology", "TSMC"): (
+        "All SRAM and APU wafers under individually negotiated purchase orders",
+        "Currently, all of our SRAM and APU wafers are manufactured by TSMC under individually negotiated purchase orders",
+    ),
+    ("MaxLinear", "TSMC"): MAXLINEAR_FIXTURE_FINDING,
+    ("MaxLinear", "United Microelectronics Corporation"): MAXLINEAR_FIXTURE_FINDING,
 }
 EXPECTED = {
     "ASML": (
@@ -152,11 +181,11 @@ class EdgarTests(unittest.TestCase):
         client = EdgarClient(session, USER_AGENT)
         with self.sessions() as db:
             result = import_industry(db, client, 2025)
-            self.assertEqual((result.filings, result.new_filings, result.dependencies), (10, 10, 11))
+            self.assertEqual((result.filings, result.new_filings, result.dependencies), (15, 15, 17))
             self.assertEqual(result.revisions, INITIAL_REVISIONS)
             count = db.scalar(select(func.count()).select_from(EdgarFiling))
-        self.assertEqual(count, 10)
-        self.assertEqual(len(session.get.call_args_list), 20)
+        self.assertEqual(count, 15)
+        self.assertEqual(len(session.get.call_args_list), 30)
         for call in session.get.call_args_list:
             self.assertEqual(call.kwargs["headers"]["User-Agent"], USER_AGENT)
             self.assertFalse(call.kwargs["allow_redirects"])
@@ -205,6 +234,7 @@ class EdgarTests(unittest.TestCase):
         with self.sessions() as db:
             for issuer, phrase in (
                 (LAM, "single supplier"), (TSMC, "limited number"), (PERASO, "discontinued the process"),
+                (MARVELL, "independent foundries"),
             ):
                 filing = db.scalar(select(EdgarFiling).where(EdgarFiling.cik == issuer.cik))
                 self.assertIn(phrase, db.get(Document, filing.document_id).content)
@@ -217,8 +247,8 @@ class EdgarTests(unittest.TestCase):
             result = import_industry(db, client, 2025)
             self.assertEqual(result.new_filings, 0)
             self.assertEqual(result.revisions, INITIAL_REVISIONS)
-            self.assertEqual(client.session.get.call_count, 10)
-            self.assertEqual(db.scalar(select(func.count()).select_from(Document)), 10)
+            self.assertEqual(client.session.get.call_count, 15)
+            self.assertEqual(db.scalar(select(func.count()).select_from(Document)), 15)
             self.assertEqual(db.scalar(select(func.count()).select_from(ResearchRevision)), 2)
 
     def test_expanded_pilot_keeps_the_already_imported_euv_revision(self):
@@ -229,26 +259,28 @@ class EdgarTests(unittest.TestCase):
             self.assertEqual((baseline.new_filings, baseline.revisions), (3, {EUV_SLUG: 1}))
 
             expanded = import_industry(db, client, 2025)
-            self.assertEqual((expanded.new_filings, expanded.revisions), (7, INITIAL_REVISIONS))
+            self.assertEqual((expanded.new_filings, expanded.revisions), (12, INITIAL_REVISIONS))
 
     def test_expansion_preserves_the_previous_foundry_revision_and_citations(self):
         client = EdgarClient(transport(responses()), USER_AGENT)
         euv, foundry = _PILOTS
-        baseline_pilots = (euv, replace(foundry, issuers=(AMD, NVIDIA, TSMC)))
+        baseline_pilots = (
+            euv, replace(foundry, issuers=(AMD, NVIDIA, TSMC, ANALOG_DEVICES, BROADCOM, QUALCOMM, PERASO)),
+        )
         with self.sessions() as db:
             with patch("ingestion.edgar._PILOTS", baseline_pilots):
                 baseline = import_industry(db, client, 2025)
-            self.assertEqual((baseline.new_filings, baseline.dependencies, baseline.revisions), (6, 6, INITIAL_REVISIONS))
+            self.assertEqual((baseline.new_filings, baseline.dependencies, baseline.revisions), (10, 11, INITIAL_REVISIONS))
 
             expanded = import_industry(db, client, 2025)
             self.assertEqual(
                 (expanded.new_filings, expanded.dependencies, expanded.revisions),
-                (4, 11, {EUV_SLUG: 1, FOUNDRY_SLUG: 2}),
+                (5, 17, {EUV_SLUG: 1, FOUNDRY_SLUG: 2}),
             )
 
         previous = self.http.get(f"/research/{FOUNDRY_SLUG}", params={"version": 1}).json()
         latest = self.http.get(f"/research/{FOUNDRY_SLUG}").json()
-        self.assertEqual(len(previous["dependencies"]), 4)
+        self.assertEqual(len(previous["dependencies"]), 9)
         for dependency in previous["dependencies"]:
             updated = next(
                 item for item in latest["dependencies"]
@@ -263,15 +295,15 @@ class EdgarTests(unittest.TestCase):
                 [] if issuer == ASML else extract_dependencies(issuer, text, **kwargs)
             )):
                 first = import_industry(db, client, 2025)
-            self.assertEqual((first.new_filings, first.dependencies, first.revisions), (10, 10, INITIAL_REVISIONS))
+            self.assertEqual((first.new_filings, first.dependencies, first.revisions), (15, 16, INITIAL_REVISIONS))
 
             client.session.get.reset_mock()
             corrected = import_industry(db, client, 2025)
             self.assertEqual(
                 (corrected.new_filings, corrected.dependencies, corrected.revisions),
-                (0, 11, {EUV_SLUG: 2, FOUNDRY_SLUG: 1}),
+                (0, 17, {EUV_SLUG: 2, FOUNDRY_SLUG: 1}),
             )
-            self.assertEqual(client.session.get.call_count, 10)
+            self.assertEqual(client.session.get.call_count, 15)
 
         previous = self.http.get("/research/edgar-euv-2025", params={"version": 1}).json()
         latest = self.http.get("/research/edgar-euv-2025").json()
@@ -295,7 +327,7 @@ class EdgarTests(unittest.TestCase):
 
     def test_failed_batch_keeps_no_partial_filings_or_case(self):
         routes = responses()
-        filing = annual_filing(submissions(PERASO), PERASO, 2025)
+        filing = annual_filing(submissions(MARVELL), MARVELL, 2025)
         routes[filing.url] = 429
         with self.sessions() as db:
             with self.assertRaisesRegex(EdgarError, "HTTP 429"):
@@ -305,7 +337,10 @@ class EdgarTests(unittest.TestCase):
 
     def test_all_unmatched_filings_are_stored_without_creating_a_case(self):
         routes = responses()
-        for issuer in (ASML, INTEL, AMD, NVIDIA, ANALOG_DEVICES, BROADCOM, QUALCOMM):
+        for issuer in (
+            ASML, INTEL, AMD, NVIDIA, ANALOG_DEVICES, BROADCOM, QUALCOMM,
+            AMBARELLA, CIRRUS_LOGIC, GSI_TECHNOLOGY, MAXLINEAR,
+        ):
             filing = annual_filing(submissions(issuer), issuer, 2025)
             routes[filing.url] = (
                 f'<ix:nonNumeric name="dei:EntityCentralIndexKey">{issuer.cik}</ix:nonNumeric>'
@@ -313,8 +348,8 @@ class EdgarTests(unittest.TestCase):
             ).encode()
         with self.sessions() as db:
             result = import_industry(db, EdgarClient(transport(routes), USER_AGENT), 2025)
-            self.assertEqual((result.filings, result.dependencies, result.revisions), (10, 0, {}))
-            self.assertEqual(db.scalar(select(func.count()).select_from(Document)), 10)
+            self.assertEqual((result.filings, result.dependencies, result.revisions), (15, 0, {}))
+            self.assertEqual(db.scalar(select(func.count()).select_from(Document)), 15)
         for slug in INITIAL_REVISIONS:
             self.assertEqual(self.http.get(f"/research/{slug}").status_code, 404)
 
@@ -371,6 +406,15 @@ class EdgarTests(unittest.TestCase):
             (TSMC, NVIDIA_FIXTURE_PASSAGE),
             (QUALCOMM, QUALCOMM_FIXTURE_FINDING[1].replace("foundry suppliers", "assembly suppliers")),
             (QUALCOMM, QUALCOMM_FIXTURE_FINDING[1].replace("Samsung Electronics", "Samsung Display")),
+            (AMBARELLA, FOUNDRY_EXPECTED[("Ambarella", "Samsung Electronics")][1].replace(
+                "tested die in wafer form for assembly", "technical support for assembly",
+            )),
+            (CIRRUS_LOGIC, CIRRUS_FIXTURE_FINDING[1].replace("in the production of wafers", "to test our wafers")),
+            (GSI_TECHNOLOGY, FOUNDRY_EXPECTED[("GSI Technology", "TSMC")][1].replace(
+                "are manufactured", "will be manufactured",
+            )),
+            (MAXLINEAR, MAXLINEAR_FIXTURE_FINDING[1].replace("at foundries", "at packaging facilities")),
+            (MARVELL, CIRRUS_FIXTURE_FINDING[1]),
         ):
             with self.subTest(issuer=issuer.name, text=text):
                 self.assertEqual(extract_dependencies(issuer, text), [])
@@ -436,10 +480,10 @@ class PostgreSQLEdgarTest(unittest.TestCase):
                     command.upgrade(config, "head")
                 with sessionmaker(bind=engine)() as db, patch("ingestion.edgar_client.sleep"):
                     result = import_industry(db, EdgarClient(transport(responses()), USER_AGENT), 2025)
-                    self.assertEqual((result.new_filings, result.dependencies), (10, 11))
+                    self.assertEqual((result.new_filings, result.dependencies), (15, 17))
                     self.assertEqual(result.revisions, INITIAL_REVISIONS)
                 with sessionmaker(bind=engine)() as db:
-                    self.assertEqual(db.scalar(select(func.count()).select_from(EdgarFiling)), 10)
+                    self.assertEqual(db.scalar(select(func.count()).select_from(EdgarFiling)), 15)
                     self.assertEqual(db.scalar(select(ResearchRevision.origin)), "edgar")
             finally:
                 engine.dispose()
