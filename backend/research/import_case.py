@@ -13,61 +13,71 @@ from schemas.research import ResearchImport
 
 
 def import_case(db: Session, data: ResearchImport) -> int:
-    fingerprint = sha256(data.model_dump_json().encode()).hexdigest()
     with db.begin():
         lock_document_writes(db)
-        existing = db.scalar(
-            select(ResearchRevision.version).where(
-                ResearchRevision.case_slug == data.slug, ResearchRevision.fingerprint == fingerprint,
-            )
-        )
-        if existing is not None:
-            return existing
+        return save_case(db, data)
 
-        last = db.scalar(
-            select(ResearchRevision).where(ResearchRevision.case_slug == data.slug)
-            .order_by(ResearchRevision.version.desc()).limit(1)
-        )
-        if last and data.as_of < last.as_of:
-            raise ValueError("A new revision cannot predate the latest revision")
-        if last is None:
-            db.add(ResearchCase(slug=data.slug))
-            db.flush()
 
-        names = {data.anchor}
-        for dependency in data.dependencies:
-            names.update((dependency.consumer, dependency.supplier))
-        entities = {name: find_entity(db, name, "Organization").id for name in sorted(names)}
-        sources = {}
-        for source in data.sources:
-            document, _ = persist_document(db, source, extract=False, versioned=True)
-            sources[source.key] = document.id
-
-        version = last.version + 1 if last else 1
-        revision = ResearchRevision(
-            case_slug=data.slug, version=version, fingerprint=fingerprint,
-            anchor_id=entities[data.anchor],
-            **data.model_dump(include={"as_of", "title", "question", "hypothesis", "assumptions", "unknowns"}),
+def save_case(
+    db: Session, data: ResearchImport, *, origin: str = "analyst",
+    documents: dict[str, int] | None = None,
+) -> int:
+    """Save a revision inside the caller's locked write transaction."""
+    serialized = data.model_dump_json()
+    fingerprint_input = serialized if origin == "analyst" else f"{origin}:{serialized}"
+    fingerprint = sha256(fingerprint_input.encode()).hexdigest()
+    existing = db.scalar(
+        select(ResearchRevision.version).where(
+            ResearchRevision.case_slug == data.slug, ResearchRevision.fingerprint == fingerprint,
         )
-        db.add(revision)
+    )
+    if existing is not None:
+        return existing
+
+    last = db.scalar(
+        select(ResearchRevision).where(ResearchRevision.case_slug == data.slug)
+        .order_by(ResearchRevision.version.desc()).limit(1)
+    )
+    if last and data.as_of < last.as_of:
+        raise ValueError("A new revision cannot predate the latest revision")
+    if last is None:
+        db.add(ResearchCase(slug=data.slug))
         db.flush()
 
-        for item in data.dependencies:
-            dependency = Dependency(
-                revision_id=revision.id, consumer_id=entities[item.consumer],
-                supplier_id=entities[item.supplier], scope=item.scope, channel=item.channel, state=item.state,
+    names = {data.anchor}
+    for dependency in data.dependencies:
+        names.update((dependency.consumer, dependency.supplier))
+    entities = {name: find_entity(db, name, "Organization").id for name in sorted(names)}
+    if documents is None:
+        documents = {}
+        for source in data.sources:
+            document, _ = persist_document(db, source, extract=False, versioned=True)
+            documents[source.key] = document.id
+
+    version = last.version + 1 if last else 1
+    revision = ResearchRevision(
+        case_slug=data.slug, version=version, fingerprint=fingerprint, origin=origin,
+        anchor_id=entities[data.anchor],
+        **data.model_dump(include={"as_of", "title", "question", "hypothesis", "assumptions", "unknowns"}),
+    )
+    db.add(revision)
+    db.flush()
+
+    for item in data.dependencies:
+        dependency = Dependency(
+            revision_id=revision.id, consumer_id=entities[item.consumer],
+            supplier_id=entities[item.supplier], scope=item.scope, channel=item.channel, state=item.state,
+        )
+        dependency.evidence = [
+            DependencyEvidence(
+                document_id=documents[entry.source], excerpt_start=entry.start,
+                excerpt_end=entry.end, locator=entry.locator, stance=entry.stance, note=entry.note,
             )
-            dependency.evidence = [
-                DependencyEvidence(
-                    document_id=sources[entry.source], excerpt_start=entry.start,
-                    excerpt_end=entry.end, locator=entry.locator, stance=entry.stance, note=entry.note,
-                )
-                for entry in item.evidence
-            ]
-            db.add(dependency)
+            for entry in item.evidence
+        ]
+        db.add(dependency)
 
     return version
-
 
 def main():
     parser = ArgumentParser(description="Import a reviewed Atlas investigation revision")

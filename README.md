@@ -54,6 +54,25 @@ Open [Atlas on localhost](http://localhost:5173). Select the second-order path t
 - An updated source at an existing URL receives a new stored document. Earlier revisions still reference the original content.
 - RSS ingestion and the co-mention screen provide discovery signals. Co-mentions indicate shared documents. The research workflow uses a separate typed relationship model for source-backed claims.
 
+## Import semiconductor filings
+
+Atlas can fetch the original annual reports for ASML, Intel, and Lam Research from [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces). The pilot follows named suppliers in the EUV lithography supply chain.
+
+From `backend/`, run the migrations, then set `ATLAS_SEC_USER_AGENT` to the application name and an operator contact as described in the [SEC developer guidance](https://www.sec.gov/about/webmaster-frequently-asked-questions#developers).
+
+```sh
+export ATLAS_SEC_USER_AGENT="Atlas research workspace YOUR_CONTACT_EMAIL"
+python -m alembic upgrade head
+python -m ingestion.edgar --fiscal-year 2025
+```
+
+In PowerShell, use `$env:ATLAS_SEC_USER_AGENT = 'Atlas research workspace YOUR_CONTACT_EMAIL'`. The command prints the workbench URL for the generated research revision.
+
+- The fiscal year is the year the reported period ended. The importer selects original 10-K or 20-F filings from recent submissions and checks the CIK in both the submission record and the primary filing. Amendments are outside this pilot.
+- The workspace stores the filing's normalized visible text and SEC accession. Each supported dependency carries the verbatim passage after whitespace normalization, a zero-based start offset and exclusive end offset into that stored text, and a link to the original SEC filing.
+- The matcher requires an affirmative disclosure naming a supplier and a supported product in the same passage. The filing still enters the corpus when a supplier is unnamed or no supported phrase is found. The workbench labels these revisions as SEC filing analysis.
+- Repeated runs reuse stored filings and unchanged research revisions. The importer stops a failed batch before publishing partial findings. Requests are sequential, limited to two per second per process, and use fixed SEC hosts.
+
 ## Operations
 
 - **Existing databases.** Back up the database before applying migrations. The initial migration adopts the existing legacy tables and creates missing tables. The next migration adds research tables. Run `python -m alembic upgrade head` once before starting the API.

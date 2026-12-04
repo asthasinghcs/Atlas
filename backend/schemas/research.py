@@ -26,7 +26,7 @@ class ResearchSource(DocumentCreate):
 class EvidenceInput(InputModel):
     source: Slug
     start: int = Field(ge=0)
-    end: int = Field(gt=0, le=100_000)
+    end: int = Field(gt=0)
     locator: Label
     stance: Stance
     note: Note
@@ -91,6 +91,7 @@ class RevisionSummary(BaseModel):
     title: str
     as_of: date
     version: int
+    origin: Literal["analyst", "edgar"]
 
 
 class EvidenceResult(BaseModel):
@@ -103,6 +104,8 @@ class EvidenceResult(BaseModel):
     locator: str
     stance: Stance
     excerpt: str
+    excerpt_start: int
+    excerpt_end: int
     note: str
 
 
