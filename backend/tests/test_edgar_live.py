@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from ingestion.edgar import import_industry
 from ingestion.edgar_client import ARCHIVE, EdgarClient
 from models import Document, EdgarFiling
-from research.edgar_dependencies import MARVELL, PERASO
+from research.edgar_dependencies import MARVELL, ONSEMI, PERASO
 from research.read import read_case
 from test_edgar import EXPECTED, EUV_SLUG, FOUNDRY_EXPECTED, FOUNDRY_PATHS, FOUNDRY_SLUG, INITIAL_REVISIONS, META
 
@@ -23,6 +23,7 @@ from test_edgar import EXPECTED, EUV_SLUG, FOUNDRY_EXPECTED, FOUNDRY_PATHS, FOUN
 QUALCOMM_PASSAGE = "4c5623e7b109cf7f1cdad35aff0e500f173c7a827c84d6a1fb76654fbc32652d"
 CIRRUS_PASSAGE = "c7d91e1fa7ca4cf186db998ec031c6d82f246d90b7468e497360345e1dc404d0"
 MAXLINEAR_PASSAGE = "9052ba6d9240a8a18149229553dda51c895387c7872a2361327bed482794bea5"
+POWER_PASSAGE = "ff182ee107f2b26f8cd40792968523e2bad6d61f90fc77315dea09413ce7a560"
 FOUNDRY_PASSAGES = {
     ("AMD", "TSMC"): "57b399d6d6833abb3128de3217b6515cb1d8b265263ff668f02440f59e08d882",
     ("AMD", "GlobalFoundries"): "3f6e72dfada864fb372c54c7dbfce53c46b02404a9a82fbe863f669ddd7f9670",
@@ -39,6 +40,14 @@ FOUNDRY_PASSAGES = {
     ("GSI Technology", "TSMC"): "cfd49335cfe0d46bafd0d20ce05c0041ebb0abc1645082d041f2ed6d1f8e7f0d",
     ("MaxLinear", "TSMC"): MAXLINEAR_PASSAGE,
     ("MaxLinear", "United Microelectronics Corporation"): MAXLINEAR_PASSAGE,
+    ("Astera Labs", "TSMC"): "d705e1795a8e2af671c7d573793125d69c6aa907bf5309608b1668aea991d0c0",
+    ("Credo Technology Group", "TSMC"): "056761c9c5bc19f20c563f996e657671f5e4d983ad4b5bb988b0957e147a6b10",
+    ("GCT Semiconductor", "Samsung Electronics"): "708bbc5c7fec694eb08ff74495d80d69406692762e71e0e5d8e653214ac1eb22",
+    ("GCT Semiconductor", "United Microelectronics Corporation"): "485ae82b3a980e02d73e49f8c467dfdf09d59bc423e41018f0313e5f5798f048",
+    ("GCT Semiconductor", "TSMC"): "ee9cfb3a008a43dcb70b6ed179bf040782fc4f11967d6051196099a05964111d",
+    ("Power Integrations", "Lapis Semiconductor"): POWER_PASSAGE,
+    ("Power Integrations", "Seiko Epson"): POWER_PASSAGE,
+    ("Power Integrations", "X-FAB Semiconductor Foundries"): POWER_PASSAGE,
 }
 
 
@@ -54,7 +63,7 @@ class LiveEdgarTest(unittest.TestCase):
         with requests.Session() as http, Session(engine) as db:
             client = EdgarClient(http, os.getenv("ATLAS_SEC_USER_AGENT", ""))
             result = import_industry(db, client, 2025)
-            self.assertEqual((result.filings, result.new_filings, result.dependencies), (15, 15, 17))
+            self.assertEqual((result.filings, result.new_filings, result.dependencies), (20, 20, 25))
             self.assertEqual(result.revisions, INITIAL_REVISIONS)
 
         with Session(engine) as db:
@@ -97,6 +106,11 @@ class LiveEdgarTest(unittest.TestCase):
             )
             marvell = " ".join(rows[MARVELL.cik][1].content.split())
             self.assertIn("engage independent foundries to manufacture integrated circuits", marvell)
+            onsemi = " ".join(rows[ONSEMI.cik][1].content.split())
+            self.assertIn(
+                "We use third-party contractors for some of our manufacturing activities, primarily for wafer fabrication",
+                onsemi,
+            )
 
             for dependency in [*euv.dependencies, *foundries.dependencies]:
                 evidence, = dependency.evidence
