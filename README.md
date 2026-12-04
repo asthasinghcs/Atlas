@@ -56,7 +56,7 @@ Open [Atlas on localhost](http://localhost:5173). Select the second-order path t
 
 ## Import semiconductor filings
 
-Atlas can fetch the original annual reports for ASML, Intel, and Lam Research from [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces). The pilot follows named suppliers in the EUV lithography supply chain.
+Atlas fetches original annual reports for ASML, Intel, Lam Research, AMD, NVIDIA, and TSMC from [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces). The pilot produces separate investigations for EUV lithography equipment and wafer foundries.
 
 From `backend/`, run the migrations, then set `ATLAS_SEC_USER_AGENT` to the application name followed by an operator contact email, as described in the [SEC developer guidance](https://www.sec.gov/about/webmaster-frequently-asked-questions#developers). Atlas sends this value only as the HTTP User-Agent for its SEC requests. Keep it in your environment or an untracked `.env` file.
 
@@ -66,13 +66,14 @@ python -m alembic upgrade head
 python -m ingestion.edgar --fiscal-year 2025
 ```
 
-In PowerShell, use `$env:ATLAS_SEC_USER_AGENT = 'Atlas research workspace YOUR_CONTACT_EMAIL'`. The command prints the workbench URL for the generated research revision.
+In PowerShell, use `$env:ATLAS_SEC_USER_AGENT = 'Atlas research workspace YOUR_CONTACT_EMAIL'`. The command prints a workbench URL for each investigation with supported findings.
 
 An SEC HTTP 403 stops the import before publication. If the SEC reports an undeclared automated tool with a valid contact already configured, check its access guidance for the network you are using before rerunning.
 
 - The fiscal year is the year the reported period ended. The importer selects original 10-K or 20-F filings from recent submissions and checks the CIK in both the submission record and the primary filing. Amendments are outside this pilot.
 - The workspace stores the filing's normalized visible text and SEC accession. Each dependency carries the exact span from that text, zero-based start and exclusive end offsets, and a link to the original SEC filing. The matcher reads across visual line breaks, which remain in the stored span.
 - The matcher requires an affirmative disclosure naming a supplier and a supported product in the same passage. The filing still enters the corpus when a supplier is unnamed or no supported phrase is found. The workbench labels these revisions as SEC filing analysis.
+- Foundry links preserve their disclosed scope. AMD reports relying on different suppliers for different process nodes. NVIDIA names multiple wafer foundries without specifying production allocations. The two investigations keep equipment and foundry paths separate.
 - Repeated runs reuse stored filings and unchanged research revisions. The importer stops a failed batch before publishing partial findings. Requests are sequential, limited to two per second per process, and use fixed SEC hosts.
 
 ## Operations
@@ -103,6 +104,6 @@ To verify the complete FY2025 SEC filings, set `ATLAS_SEC_USER_AGENT` as above a
 ATLAS_SEC_LIVE_TEST=1 python -m unittest discover -s tests -p test_edgar_live.py -v
 ```
 
-In PowerShell, set `$env:ATLAS_SEC_LIVE_TEST = '1'` before running the Python command. The test uses a disposable database and checks the stored offsets against the previously verified passages after downloading all three filings.
+In PowerShell, set `$env:ATLAS_SEC_LIVE_TEST = '1'` before running the Python command. The test downloads all six full filings into a disposable database and verifies the issuer identities, the six expected dependency pairs across both investigations, their original SEC URLs, and the exact stored citation offsets.
 
 [Implementation status](docs/roadmap/current-state.md) · [Roadmap](docs/roadmap/roadmap.md)
