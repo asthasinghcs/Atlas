@@ -56,7 +56,7 @@ Open [Atlas on localhost](http://localhost:5173). Select the second-order path t
 
 ## Import semiconductor filings
 
-Atlas fetches original annual reports from [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces). The EUV equipment investigation covers ASML, Intel, and Lam Research. The wafer foundry investigation covers AMD, NVIDIA, TSMC, Analog Devices, Broadcom, Qualcomm, Peraso, Ambarella, Cirrus Logic, GSI Technology, MaxLinear, Marvell, Astera Labs, Credo Technology Group, GCT Semiconductor, Power Integrations, and onsemi.
+Atlas fetches original annual reports from [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces). The EUV equipment investigation covers ASML, Intel, and Lam Research. The wafer foundry investigation covers 21 issuers, including Navitas Semiconductor, SiTime, Valens Semiconductor, and Microchip Technology.
 
 From `backend/`, run the migrations, then set `ATLAS_SEC_USER_AGENT` to the application name followed by an operator contact email, as described in the [SEC developer guidance](https://www.sec.gov/about/webmaster-frequently-asked-questions#developers). Atlas sends this value only as the HTTP User-Agent for its SEC requests. Keep it in your environment or an untracked `.env` file.
 
@@ -74,6 +74,7 @@ An SEC HTTP 403 stops the import before publication. If the SEC reports an undec
 - The workspace stores the filing's normalized visible text and SEC accession. Each dependency carries the exact span from that text, zero-based start and exclusive end offsets, and a link to the original SEC filing. The matcher reads across visual line breaks, which remain in the stored span.
 - The matcher requires an affirmative disclosure naming a supplier and a supported product in the same passage. The filing still enters the corpus when a supplier is unnamed or no supported phrase is found. The workbench labels these revisions as SEC filing analysis.
 - Foundry links preserve the scope of each disclosure. GCT Semiconductor names three suppliers with distinct product and process roles. Credo's exclusive wafer sourcing applies to the fiscal year it specifies. Power Integrations names three contracted foundries for the bulk of its silicon wafers without specifying individual allocations in that passage. Peraso's discontinued process and unnamed contractors in filings such as onsemi's are stored without creating a dependency.
+- A dependency can also cite a qualifying passage from the same filing. Navitas reports TSMC as an existing GaN wafer partner and separately reports TSMC's intended exit from that production in July 2027. Valens reports wafers designed for TSMC's process and a future Samsung Foundry plan. Atlas records the design dependency and withholds a current Samsung dependency.
 - Repeated runs reuse stored filings and unchanged research revisions. The importer stops a failed batch before publishing partial findings. Requests are sequential, limited to two per second per process, and use fixed SEC hosts.
 
 ## Operations
@@ -104,6 +105,6 @@ To verify the complete FY2025 SEC filings, set `ATLAS_SEC_USER_AGENT` as above a
 ATLAS_SEC_LIVE_TEST=1 python -m unittest discover -s tests -p test_edgar_live.py -v
 ```
 
-In PowerShell, set `$env:ATLAS_SEC_LIVE_TEST = '1'` before running the Python command. The test downloads all 20 full FY2025 filings into a disposable database and verifies their issuer identities, the 25 expected dependency pairs, the original SEC URLs, and the exact stored citation offsets. It also checks that the Peraso, Marvell, and onsemi filings contain their respective disclosures without producing dependencies.
+In PowerShell, set `$env:ATLAS_SEC_LIVE_TEST = '1'` before running the Python command. The test downloads all 24 full FY2025 filings into a disposable database and verifies their issuer identities, the 33 expected dependency pairs, the original SEC URLs, and the exact stored offsets for supporting and qualifying passages. It also verifies that historical, unnamed, and future disclosures in the test set do not add current supplier links.
 
 [Implementation status](docs/roadmap/current-state.md) · [Roadmap](docs/roadmap/roadmap.md)

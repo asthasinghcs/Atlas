@@ -23,6 +23,10 @@ CREDO = Issuer(1807794, "Credo Technology Group", "10-K")
 GCT = Issuer(1851961, "GCT Semiconductor", "10-K")
 POWER_INTEGRATIONS = Issuer(833640, "Power Integrations", "10-K")
 ONSEMI = Issuer(1097864, "onsemi", "10-K")
+NAVITAS = Issuer(1821769, "Navitas Semiconductor", "10-K")
+SITIME = Issuer(1451809, "SiTime", "10-K")
+VALENS = Issuer(1863006, "Valens Semiconductor", "20-F")
+MICROCHIP = Issuer(827054, "Microchip Technology", "10-K")
 
 OPTICS_SUPPLIER = "Carl Zeiss SMT"
 EUV_CHANNEL = "euv-lithography"
@@ -36,6 +40,14 @@ class DisclosureRule:
     scope: str
     channel: str
     pattern: re.Pattern[str]
+    qualifier: re.Pattern[str] | None = None
+
+
+@dataclass(frozen=True)
+class SourceSpan:
+    start: int
+    end: int
+    line: int
 
 
 @dataclass(frozen=True)
@@ -47,11 +59,18 @@ class ReportedDependency:
     start: int
     end: int
     line: int
+    qualification: SourceSpan | None = None
 
 
 def disclosure_pattern(pattern: str) -> re.Pattern[str]:
     # SEC HTML may put each visual line in a separate block.
     return re.compile(r"(?<![\w-])(?:" + pattern.replace(" ", r"[ \n]+") + r")(?![\w-])", re.IGNORECASE)
+
+
+_SITIME_FABRICATORS = disclosure_pattern(
+    r"We currently rely primarily on Bosch and Teledyne Digital Imaging Inc\. "
+    r'\(["“]Teledyne["”]\) for our MEMS fabrication, and primarily on TSMC and UMC for our analog circuits fabrication'
+)
 
 
 # Each rule expects a first-party disclosure from a specific filer and
@@ -232,6 +251,43 @@ _RULES = {
             ),
         ),
     ),
+    NAVITAS: (
+        DisclosureRule(
+            (TSMC.name,), "GaN wafer fabrication in Taiwan", FOUNDRY_CHANNEL,
+            disclosure_pattern(r"For GaN products, our existing wafer fabrication partner is TSMC located in Taiwan"),
+            qualifier=disclosure_pattern(
+                r"On July 1, 2025, TSMC announced its intention to cease GaN production in July 2027"
+            ),
+        ),
+        DisclosureRule(
+            ("GlobalFoundries",), "U.S. GaN fabrication partnership", FOUNDRY_CHANNEL,
+            disclosure_pattern(r"Our US(?:-| )based GaN fabrication partner is GlobalFoundries"),
+        ),
+        DisclosureRule(
+            ("X-FAB Semiconductor Foundries",), "U.S. silicon-carbide product manufacturing", FOUNDRY_CHANNEL,
+            disclosure_pattern(r"Our SiC products are manufactured in the United States by X-Fab"),
+        ),
+    ),
+    SITIME: (
+        DisclosureRule(
+            ("Robert Bosch", "Teledyne Digital Imaging"), "One of the primary MEMS fabricators", FOUNDRY_CHANNEL,
+            _SITIME_FABRICATORS,
+        ),
+        DisclosureRule(
+            (TSMC.name, "United Microelectronics Corporation"), "One of the primary analog circuit fabricators",
+            FOUNDRY_CHANNEL,
+            _SITIME_FABRICATORS,
+        ),
+    ),
+    VALENS: (
+        DisclosureRule(
+            (TSMC.name,), "Manufacturing process for which all silicon wafers are designed", FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r"As of today, all our silicon wafers, which are the basic element of any semiconductor product, "
+                r"are designed to be manufactured at TSMC"
+            ),
+        ),
+    ),
 }
 
 _SENTENCE_START = re.compile(r"[.!?](?:\s|$)")
@@ -261,9 +317,12 @@ def extract_dependencies(
 
             line = 1 + content.count("\n", 0, match.start())
             scope = rule.scope.format_map(fields)
+            qualification = None
+            if rule.qualifier and (limit := rule.qualifier.search(content)):
+                qualification = SourceSpan(limit.start(), limit.end(), 1 + content.count("\n", 0, limit.start()))
             dependencies.extend(
                 ReportedDependency(
-                    issuer.name, supplier, scope, rule.channel, match.start(), match.end(), line,
+                    issuer.name, supplier, scope, rule.channel, match.start(), match.end(), line, qualification,
                 )
                 for supplier in rule.suppliers
             )

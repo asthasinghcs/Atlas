@@ -14,9 +14,11 @@ from sqlalchemy.orm import Session
 from ingestion.edgar import import_industry
 from ingestion.edgar_client import ARCHIVE, EdgarClient
 from models import Document, EdgarFiling
-from research.edgar_dependencies import MARVELL, ONSEMI, PERASO
+from research.edgar_dependencies import MARVELL, MICROCHIP, ONSEMI, PERASO, VALENS
 from research.read import read_case
-from test_edgar import EXPECTED, EUV_SLUG, FOUNDRY_EXPECTED, FOUNDRY_PATHS, FOUNDRY_SLUG, INITIAL_REVISIONS, META
+from test_edgar import (
+    EXPECTED, EUV_SLUG, FOUNDRY_EXPECTED, FOUNDRY_PATHS, FOUNDRY_SLUG, INITIAL_REVISIONS, META, NAVITAS_TSMC,
+)
 
 
 # SHA-256 of the reviewed FY2025 filing passages after collapsing whitespace.
@@ -24,6 +26,8 @@ QUALCOMM_PASSAGE = "4c5623e7b109cf7f1cdad35aff0e500f173c7a827c84d6a1fb76654fbc32
 CIRRUS_PASSAGE = "c7d91e1fa7ca4cf186db998ec031c6d82f246d90b7468e497360345e1dc404d0"
 MAXLINEAR_PASSAGE = "9052ba6d9240a8a18149229553dda51c895387c7872a2361327bed482794bea5"
 POWER_PASSAGE = "ff182ee107f2b26f8cd40792968523e2bad6d61f90fc77315dea09413ce7a560"
+SITIME_PASSAGE = "cb3cee024bc3faeb932459fa98d5e1439d3e086336d218d1205941bc19deccfb"
+NAVITAS_QUALIFIER_HASH = "4bd31b560d05386543b8bc92552f39e22a5e80c9c39738fa3920e2f384fe27a6"
 FOUNDRY_PASSAGES = {
     ("AMD", "TSMC"): "57b399d6d6833abb3128de3217b6515cb1d8b265263ff668f02440f59e08d882",
     ("AMD", "GlobalFoundries"): "3f6e72dfada864fb372c54c7dbfce53c46b02404a9a82fbe863f669ddd7f9670",
@@ -48,6 +52,14 @@ FOUNDRY_PASSAGES = {
     ("Power Integrations", "Lapis Semiconductor"): POWER_PASSAGE,
     ("Power Integrations", "Seiko Epson"): POWER_PASSAGE,
     ("Power Integrations", "X-FAB Semiconductor Foundries"): POWER_PASSAGE,
+    NAVITAS_TSMC: "57607c9baded640c8aefb9dc386344cfe75229ad5c2e20ef27b75e6b33b24b7f",
+    ("Navitas Semiconductor", "GlobalFoundries"): "9647f23bf1fa1178a64a0f676e3fa15d4f20fc7c9cc436d2358a79846151d367",
+    ("Navitas Semiconductor", "X-FAB Semiconductor Foundries"): "a9a236286d4ac9b4bf7c96c57e78792777128603c0769e89ca56668cd17ae907",
+    ("SiTime", "Robert Bosch"): SITIME_PASSAGE,
+    ("SiTime", "Teledyne Digital Imaging"): SITIME_PASSAGE,
+    ("SiTime", "TSMC"): SITIME_PASSAGE,
+    ("SiTime", "United Microelectronics Corporation"): SITIME_PASSAGE,
+    ("Valens Semiconductor", "TSMC"): "355256527a3b6ff9c55633000396e35c5a78890a76b2102a4e7fc5dc2a19f65a",
 }
 
 
@@ -63,7 +75,7 @@ class LiveEdgarTest(unittest.TestCase):
         with requests.Session() as http, Session(engine) as db:
             client = EdgarClient(http, os.getenv("ATLAS_SEC_USER_AGENT", ""))
             result = import_industry(db, client, 2025)
-            self.assertEqual((result.filings, result.new_filings, result.dependencies), (20, 20, 25))
+            self.assertEqual((result.filings, result.new_filings, result.dependencies), (24, 24, 33))
             self.assertEqual(result.revisions, INITIAL_REVISIONS)
 
         with Session(engine) as db:
@@ -111,25 +123,36 @@ class LiveEdgarTest(unittest.TestCase):
                 "We use third-party contractors for some of our manufacturing activities, primarily for wafer fabrication",
                 onsemi,
             )
+            microchip = " ".join(rows[MICROCHIP.cik][1].content.split())
+            self.assertIn("64% of our sales came from products that were produced at outside wafer foundries", microchip)
+            valens = " ".join(rows[VALENS.cik][1].content.split())
+            self.assertIn("Samsung Foundry to fabricate the future MIPI A-PHY chipsets", valens)
 
             for dependency in [*euv.dependencies, *foundries.dependencies]:
-                evidence, = dependency.evidence
-                document = db.get(Document, evidence.document_id)
+                pair = (dependency.consumer, dependency.supplier)
+                expected_stances = {"supports", "qualifies"} if pair == NAVITAS_TSMC else {"supports"}
+                self.assertEqual(len(dependency.evidence), len(expected_stances))
+                self.assertEqual({item.stance for item in dependency.evidence}, expected_stances)
+                self.assertEqual(dependency.status, "qualified" if pair == NAVITAS_TSMC else "source_reported")
+                self.assertEqual(dependency.supporting_sources, 1)
                 issuer = next(issuer for issuer in META if issuer.name == dependency.consumer)
-                self.assertEqual(document.id, rows[issuer.cik][1].id)
-                self.assertEqual(evidence.publisher, dependency.consumer)
-                self.assertEqual(evidence.url, document.url)
-                self.assertEqual(
-                    document.content[evidence.excerpt_start:evidence.excerpt_end], evidence.excerpt
-                )
-                passage = " ".join(evidence.excerpt.split())
-                if dependency.consumer in EXPECTED:
-                    self.assertEqual(passage, EXPECTED[dependency.consumer][1])
-                else:
-                    pair = (dependency.consumer, dependency.supplier)
+                if pair in FOUNDRY_EXPECTED:
                     self.assertEqual(dependency.scope, FOUNDRY_EXPECTED[pair][0])
-                    self.assertEqual(sha256(passage.encode()).hexdigest(), FOUNDRY_PASSAGES[pair])
-                print(
-                    f"{dependency.consumer} -> {dependency.supplier}: "
-                    f"{evidence.excerpt_start}:{evidence.excerpt_end}"
-                )
+                document = rows[issuer.cik][1]
+                for evidence in dependency.evidence:
+                    self.assertEqual(evidence.document_id, document.id)
+                    self.assertEqual(evidence.publisher, dependency.consumer)
+                    self.assertEqual(evidence.url, document.url)
+                    self.assertEqual(
+                        document.content[evidence.excerpt_start:evidence.excerpt_end], evidence.excerpt
+                    )
+                    passage = " ".join(evidence.excerpt.split())
+                    if dependency.consumer in EXPECTED:
+                        self.assertEqual(passage, EXPECTED[dependency.consumer][1])
+                    else:
+                        expected_hash = NAVITAS_QUALIFIER_HASH if evidence.stance == "qualifies" else FOUNDRY_PASSAGES[pair]
+                        self.assertEqual(sha256(passage.encode()).hexdigest(), expected_hash)
+                    print(
+                        f"{dependency.consumer} -> {dependency.supplier} ({evidence.stance}): "
+                        f"{evidence.excerpt_start}:{evidence.excerpt_end}"
+                    )

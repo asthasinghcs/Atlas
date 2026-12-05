@@ -18,7 +18,8 @@ from models.edgar import EdgarFiling
 from research.edgar_dependencies import (
     AMBARELLA, AMD, ANALOG_DEVICES, ASML, ASTERA_LABS, BROADCOM, CIRRUS_LOGIC, CREDO,
     EUV_CHANNEL, FOUNDRY_CHANNEL, GCT, GSI_TECHNOLOGY, INTEL, LAM, MARVELL, MAXLINEAR,
-    NVIDIA, ONSEMI, OPTICS_SUPPLIER, PERASO, POWER_INTEGRATIONS, QUALCOMM, TSMC,
+    MICROCHIP, NAVITAS, NVIDIA, ONSEMI, OPTICS_SUPPLIER, PERASO, POWER_INTEGRATIONS,
+    QUALCOMM, SITIME, TSMC, VALENS,
     extract_dependencies,
 )
 from research.import_case import save_case
@@ -68,6 +69,7 @@ _PILOTS = (
             AMD, NVIDIA, TSMC, ANALOG_DEVICES, BROADCOM, QUALCOMM, PERASO,
             AMBARELLA, CIRRUS_LOGIC, GSI_TECHNOLOGY, MAXLINEAR, MARVELL,
             ASTERA_LABS, CREDO, GCT, POWER_INTEGRATIONS, ONSEMI,
+            NAVITAS, SITIME, VALENS, MICROCHIP,
         ),
         channel=FOUNDRY_CHANNEL,
         anchor=TSMC.name,
@@ -97,15 +99,22 @@ def build_investigation(
         for dependency in extract_dependencies(filing.issuer, source.content, fiscal_year=fiscal_year):
             if dependency.channel != pilot.channel:
                 continue
+            evidence = [EvidenceInput(
+                source=source.key, start=dependency.start, end=dependency.end,
+                locator=f"EDGAR {filing.accession} · normalized text line {dependency.line}",
+                stance="supports",
+                note="Atlas matched this first-party disclosure using a scoped named-supplier rule.",
+            )]
+            if passage := dependency.qualification:
+                evidence.append(EvidenceInput(
+                    source=source.key, start=passage.start, end=passage.end,
+                    locator=f"EDGAR {filing.accession} · normalized text line {passage.line}",
+                    stance="qualifies",
+                    note="The filing also discloses a limit on this relationship.",
+                ))
             claims.append(DependencyInput(
                 consumer=dependency.consumer, supplier=dependency.supplier, scope=dependency.scope,
-                state="reported", channel=pilot.channel,
-                evidence=[EvidenceInput(
-                    source=source.key, start=dependency.start, end=dependency.end,
-                    locator=f"EDGAR {filing.accession} · normalized text line {dependency.line}",
-                    stance="supports",
-                    note="Atlas matched this first-party disclosure using a scoped named-supplier rule.",
-                )],
+                state="reported", channel=pilot.channel, evidence=evidence,
             ))
     if not claims:
         return None
