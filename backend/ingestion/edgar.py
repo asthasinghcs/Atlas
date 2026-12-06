@@ -20,6 +20,7 @@ from research.edgar_dependencies import (
     EUV_CHANNEL, FOUNDRY_CHANNEL, GCT, GSI_TECHNOLOGY, INTEL, LAM, MARVELL, MAXLINEAR,
     MICROCHIP, NAVITAS, NVIDIA, ONSEMI, OPTICS_SUPPLIER, PERASO, POWER_INTEGRATIONS,
     QUALCOMM, SITIME, TSMC, VALENS,
+    AMBIQ, INDIE, SILICON_MOTION,
     extract_dependencies,
 )
 from research.import_case import save_case
@@ -70,6 +71,7 @@ _PILOTS = (
             AMBARELLA, CIRRUS_LOGIC, GSI_TECHNOLOGY, MAXLINEAR, MARVELL,
             ASTERA_LABS, CREDO, GCT, POWER_INTEGRATIONS, ONSEMI,
             NAVITAS, SITIME, VALENS, MICROCHIP,
+            INDIE, SILICON_MOTION, AMBIQ,
         ),
         channel=FOUNDRY_CHANNEL,
         anchor=TSMC.name,

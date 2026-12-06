@@ -60,6 +60,13 @@ FOUNDRY_PASSAGES = {
     ("SiTime", "TSMC"): SITIME_PASSAGE,
     ("SiTime", "United Microelectronics Corporation"): SITIME_PASSAGE,
     ("Valens Semiconductor", "TSMC"): "355256527a3b6ff9c55633000396e35c5a78890a76b2102a4e7fc5dc2a19f65a",
+    ("indie Semiconductor", "X-FAB Semiconductor Foundries"): "ddc16e06c565d43fe2b54f9ca16c4a57fbf57e75a808b9a5049f3ca09a398be0",
+    ("indie Semiconductor", "HHGrace"): "7d62e7552620391d48c30c6c1c7592f01eea29e213027e59972d1f265ea9f41d",
+    ("indie Semiconductor", "TSMC"): "b89f59c2cf2d8072e838828dc644d3061240fe777485374eb1e0192da35770a1",
+    ("indie Semiconductor", "GlobalFoundries"): "b89f59c2cf2d8072e838828dc644d3061240fe777485374eb1e0192da35770a1",
+    ("Silicon Motion", "TSMC"): "6bb5d796cbe8915c040cc70997015d958291afa24f2477a83f3f918e52cd0f50",
+    ("Silicon Motion", "SMIC"): "6bb5d796cbe8915c040cc70997015d958291afa24f2477a83f3f918e52cd0f50",
+    ("Ambiq Micro", "TSMC"): "1c8e8c6f62b4f2b5120ec1680c94a4dde79b41d0522b8042ad3c3665c5c70926",
 }
 
 
@@ -75,7 +82,7 @@ class LiveEdgarTest(unittest.TestCase):
         with requests.Session() as http, Session(engine) as db:
             client = EdgarClient(http, os.getenv("ATLAS_SEC_USER_AGENT", ""))
             result = import_industry(db, client, 2025)
-            self.assertEqual((result.filings, result.new_filings, result.dependencies), (24, 24, 33))
+            self.assertEqual((result.filings, result.new_filings, result.dependencies), (27, 27, 40))
             self.assertEqual(result.revisions, INITIAL_REVISIONS)
 
         with Session(engine) as db:
