@@ -28,6 +28,10 @@ SITIME = Issuer(1451809, "SiTime", "10-K")
 VALENS = Issuer(1863006, "Valens Semiconductor", "20-F")
 MICROCHIP = Issuer(827054, "Microchip Technology", "10-K")
 
+INDIE = Issuer(1841925, "indie Semiconductor", "10-K")
+SILICON_MOTION = Issuer(1329394, "Silicon Motion", "20-F")
+AMBIQ = Issuer(1500412, "Ambiq Micro", "10-K")
+
 OPTICS_SUPPLIER = "Carl Zeiss SMT"
 EUV_CHANNEL = "euv-lithography"
 FOUNDRY_CHANNEL = "wafer-foundry"
@@ -285,6 +289,47 @@ _RULES = {
             disclosure_pattern(
                 r"As of today, all our silicon wafers, which are the basic element of any semiconductor product, "
                 r"are designed to be manufactured at TSMC"
+            ),
+        ),
+    ),
+    INDIE: (
+        DisclosureRule(
+            ("X-FAB Semiconductor Foundries",),
+            "Mixed-signal and high-voltage foundry services", FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r"We contract with X-FAB for mixed signal and high voltage foundry"
+            ),
+        ),
+        DisclosureRule(
+            ("HHGrace",),
+            "Deeper sub-micron process capabilities with embedded flash memory", FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r"HHGrace provides us deeper sub-micron capabilities with embedded Flash Memory"
+            ),
+        ),
+        DisclosureRule(
+            (TSMC.name, "GlobalFoundries"),
+            "One of two foundries for several process technologies, including advanced nodes", FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r"We use TSMC and Global Foundries as our foundry partners for several process technologies, including advanced nodes"
+            ),
+        ),
+    ),
+    SILICON_MOTION: (
+        DisclosureRule(
+            (TSMC.name, "SMIC"),
+            "One of two primary foundries that together manufacture most semiconductors", FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r"TSMC and SMIC are currently our primary foundries that manufacture most of our semiconductors"
+            ),
+        ),
+    ),
+    AMBIQ: (
+        DisclosureRule(
+            (TSMC.name,),
+            "Contracted semiconductor wafer production", FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r"We contract with TSMC to produce semiconductor wafers"
             ),
         ),
     ),
