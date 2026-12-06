@@ -1,6 +1,6 @@
-from datetime import date
+from datetime import date, datetime
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from db.base import Base
@@ -75,3 +75,17 @@ class DependencyEvidence(Base):
     stance: Mapped[str] = mapped_column(String(12))
     note: Mapped[str] = mapped_column(Text)
     document: Mapped[Document] = relationship()
+    reviews: Mapped[list["EvidenceReview"]] = relationship(order_by="EvidenceReview.id")
+
+
+class EvidenceReview(Base):
+    __tablename__ = "research_evidence_reviews"
+    __table_args__ = (
+        CheckConstraint("verdict IN ('agree', 'question', 'challenge')", name="ck_evidence_review_verdict"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    evidence_id: Mapped[int] = mapped_column(ForeignKey("research_evidence.id"), index=True)
+    verdict: Mapped[str] = mapped_column(String(12))
+    note: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { useAtlas } from "../../api/useAtlas";
+import { submitEvidenceReview, useAtlas } from "../../api/useAtlas";
 import "./Research.css";
 
 const statusLabels = {
@@ -11,11 +11,73 @@ const statusLabels = {
 };
 
 const stanceLabels = { supports: "Supports", qualifies: "Qualifies", contradicts: "Contradicts" };
+const verdictLabels = { agree: "Agree", question: "Question", challenge: "Challenge" };
 
 function formatDate(date) {
     return new Intl.DateTimeFormat("en", {
         dateStyle: "medium", timeZone: "UTC",
     }).format(new Date(date));
+}
+
+function SourceReview({ evidenceId }) {
+    const [open, setOpen] = useState(false);
+    const [saved, setSaved] = useState([]);
+    const [error, setError] = useState("");
+    const [saving, setSaving] = useState(false);
+    const reviews = useAtlas(open ? `/research/evidence/${evidenceId}/reviews` : null);
+    const entries = [...new Map([...saved, ...(reviews.data ?? [])].map((review) => [review.id, review])).values()]
+        .sort((left, right) => right.id - left.id);
+
+    async function submit(event) {
+        event.preventDefault();
+        if (saving) return;
+        const form = event.currentTarget;
+        const fields = new FormData(form);
+        const note = fields.get("note").trim();
+        if (!note) {
+            setError("Enter a reason for your review.");
+            return;
+        }
+        setError("");
+        setSaving(true);
+        try {
+            const review = await submitEvidenceReview(evidenceId, { verdict: fields.get("verdict"), note }, fields.get("token"));
+            setSaved((previous) => [review, ...previous]);
+            form.reset();
+        } catch (failure) {
+            setError(failure.message);
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    return (
+        <details className="source-review" onToggle={(event) => setOpen(event.currentTarget.open)}>
+            <summary>Review this passage</summary>
+            {reviews.loading && <p role="status">Loading reviews…</p>}
+            {reviews.error && <p role="alert">{reviews.error}</p>}
+            {entries.length > 0 && (
+                <ul aria-label="Saved reviews">
+                    {entries.map((review) => (
+                        <li key={review.id}>
+                            <strong>{verdictLabels[review.verdict]}</strong> · {formatDate(review.created_at)}
+                            <p>{review.note}</p>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            <form onSubmit={submit}>
+                <p>Reviews stay with this passage and revision. They leave the published finding intact.</p>
+                <label>Verdict<select name="verdict" defaultValue="question">
+                    {Object.entries(verdictLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select></label>
+                <label>Reason<textarea name="note" required maxLength={2000} rows={3} /></label>
+                <label>Workspace write token<input name="token" type="password" required autoComplete="off" /></label>
+                {error && <p role="alert">{error}</p>}
+                <button type="submit" disabled={saving}>{saving ? "Saving…" : "Save review"}</button>
+            </form>
+        </details>
+    );
 }
 
 function EvidenceLedger({ dependencies }) {
@@ -49,8 +111,8 @@ function EvidenceLedger({ dependencies }) {
                     </div>
                     <h3>{dependency.consumer} → {dependency.supplier}</h3>
                     <p className="claim-scope">{dependency.scope}</p>
-                    {dependency.evidence.map((item, index) => (
-                        <figure className="citation" key={`${item.document_id}-${index}`}>
+                    {dependency.evidence.map((item) => (
+                        <figure className="citation" key={item.id}>
                             <figcaption>
                                 <span>{item.publisher} · {item.source_type}</span>
                                 <a href={item.url} target="_blank" rel="noopener noreferrer">
@@ -60,6 +122,7 @@ function EvidenceLedger({ dependencies }) {
                             </figcaption>
                             <blockquote>“{item.excerpt}”</blockquote>
                             <p><strong>{stanceLabels[item.stance]}.</strong> {item.note}</p>
+                            <SourceReview evidenceId={item.id} />
                         </figure>
                     ))}
                 </section>

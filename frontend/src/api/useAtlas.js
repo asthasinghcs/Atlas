@@ -2,6 +2,19 @@ import { useEffect, useState } from "react";
 
 const API_BASE = import.meta.env.VITE_ATLAS_API_URL || "/api";
 
+export async function submitEvidenceReview(id, review, token) {
+    const response = await fetch(`${API_BASE}/research/evidence/${id}/reviews`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(review),
+        signal: AbortSignal.timeout(10_000),
+    });
+    if (response.status === 401) throw new Error("Check your workspace write token.");
+    if (response.status === 403) throw new Error("Review writes are disabled in this workspace.");
+    if (!response.ok) throw new Error("The review could not be saved.");
+    return response.json();
+}
+
 export function useAtlas(path) {
     const [result, setResult] = useState(null);
 

@@ -37,7 +37,7 @@ def dependency_result(dependency: Dependency) -> DependencyResult:
     for item in dependency.evidence:
         document = item.document
         evidence.append(EvidenceResult(
-            document_id=document.id, title=document.title, publisher=document.source,
+            id=item.id, document_id=document.id, title=document.title, publisher=document.source,
             source_type=document.source_type, url=document.url,
             published_at=document.published_at.replace(tzinfo=timezone.utc),
             locator=item.locator, stance=item.stance,

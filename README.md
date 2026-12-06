@@ -63,10 +63,16 @@ From `backend/`, run the migrations, then set `ATLAS_SEC_USER_AGENT` to the appl
 ```sh
 export ATLAS_SEC_USER_AGENT="Atlas research workspace YOUR_CONTACT_EMAIL"
 python -m alembic upgrade head
-python -m ingestion.edgar --fiscal-year 2025
+python -m ingestion.edgar --fiscal-year 2025 --cohort v1
 ```
 
 In PowerShell, use `$env:ATLAS_SEC_USER_AGENT = 'Atlas research workspace YOUR_CONTACT_EMAIL'`. The command prints a workbench URL for each of the five investigations. Use `--cohort cross-sector` to import the six new filings on their own. In the workbench, search the evidence ledger by company, product, or passage. Use the revision selector and comparison panel to see changes in dependencies and citations over time.
+
+## Review sources in Atlas v2
+
+Run `python -m alembic upgrade head`, then import with `python -m ingestion.edgar --fiscal-year 2025 --cohort v2`. The issuer cohort stays fixed. The commercial aircraft investigation now includes the [FAA statement on Boeing airworthiness certificates](https://www.faa.gov/newsroom/faa-statement-boeing-airworthiness-certificates) alongside Southwest's filing. Atlas uses the FAA statement as regulatory context and retains the previous saved revision.
+
+In the evidence ledger, open **Review this passage** to agree, question, or challenge a specific excerpt. Review writes use the workspace's existing `ATLAS_WRITE_TOKEN`. Enter the token in the review form. Atlas saves the review on the server against that evidence item and keeps the published finding and source excerpt intact.
 
 An SEC HTTP 403 stops the import before publication. If the SEC reports an undeclared automated tool with a valid contact already configured, check its access guidance for the network you are using before rerunning.
 
