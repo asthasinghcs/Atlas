@@ -298,14 +298,21 @@ export default function Research() {
                 <p className="empty-research">No investigations yet. Import a reviewed case to begin.</p>
             )}
             {cases.length > 0 && (
-                <nav className="case-index" aria-label="Investigations">
-                    {cases.map((item) => (
-                        <Link key={item.slug} to={`?case=${item.slug}`}
-                            aria-current={item.slug === slug ? "page" : undefined}>
-                            {item.title}
-                        </Link>
-                    ))}
-                </nav>
+                <>
+                    <label className="case-picker">Investigation
+                        <select value={slug} onChange={(event) => setParams({ case: event.target.value })}>
+                            {cases.map((item) => <option key={item.slug} value={item.slug}>{item.title}</option>)}
+                        </select>
+                    </label>
+                    <nav className="case-index" aria-label="Investigations">
+                        {cases.map((item) => (
+                            <Link key={item.slug} to={`?case=${item.slug}`}
+                                aria-current={item.slug === slug ? "page" : undefined}>
+                                {item.title}
+                            </Link>
+                        ))}
+                    </nav>
+                </>
             )}
             {detail.loading && <p role="status">Loading investigation…</p>}
             {detail.error && <p role="alert">{detail.error}</p>}
