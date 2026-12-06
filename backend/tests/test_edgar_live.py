@@ -67,6 +67,12 @@ FOUNDRY_PASSAGES = {
     ("Silicon Motion", "TSMC"): "6bb5d796cbe8915c040cc70997015d958291afa24f2477a83f3f918e52cd0f50",
     ("Silicon Motion", "SMIC"): "6bb5d796cbe8915c040cc70997015d958291afa24f2477a83f3f918e52cd0f50",
     ("Ambiq Micro", "TSMC"): "1c8e8c6f62b4f2b5120ec1680c94a4dde79b41d0522b8042ad3c3665c5c70926",
+    **dict.fromkeys((('Allegro MicroSystems', 'United Microelectronics Corporation'), ('Allegro MicroSystems', 'Polar Semiconductor'), ('Allegro MicroSystems', 'Tower Semiconductor'), ('Allegro MicroSystems', 'TSMC')),
+                    "a312eaa5018d7eb99b9cac89ac4886536ea24317dabb5ce44a3bf7ae2303d5a9"),
+    **dict.fromkeys((('QuickLogic', 'GlobalFoundries'), ('QuickLogic', 'TSMC')),
+                    "1547590a9f85fa924c1a5b392afc836f527aa1846bae851204044122e4e44a91"),
+    **dict.fromkeys((('Impinj', 'TSMC'),),
+                    "19ea20a05d5032f28e9493c194bf5abf88ce9f39706d75ccfad7c4eb47f2313b"),
 }
 
 
@@ -82,7 +88,7 @@ class LiveEdgarTest(unittest.TestCase):
         with requests.Session() as http, Session(engine) as db:
             client = EdgarClient(http, os.getenv("ATLAS_SEC_USER_AGENT", ""))
             result = import_industry(db, client, 2025)
-            self.assertEqual((result.filings, result.new_filings, result.dependencies), (27, 27, 40))
+            self.assertEqual((result.filings, result.new_filings, result.dependencies), (30, 30, 47))
             self.assertEqual(result.revisions, INITIAL_REVISIONS)
 
         with Session(engine) as db:

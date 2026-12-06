@@ -32,6 +32,10 @@ INDIE = Issuer(1841925, "indie Semiconductor", "10-K")
 SILICON_MOTION = Issuer(1329394, "Silicon Motion", "20-F")
 AMBIQ = Issuer(1500412, "Ambiq Micro", "10-K")
 
+ALLEGRO = Issuer(866291, "Allegro MicroSystems", "10-K")
+QUICKLOGIC = Issuer(882508, "QuickLogic", "10-K")
+IMPINJ = Issuer(1114995, "Impinj", "10-K")
+
 OPTICS_SUPPLIER = "Carl Zeiss SMT"
 EUV_CHANNEL = "euv-lithography"
 FOUNDRY_CHANNEL = "wafer-foundry"
@@ -330,6 +334,39 @@ _RULES = {
             "Contracted semiconductor wafer production", FOUNDRY_CHANNEL,
             disclosure_pattern(
                 r"We contract with TSMC to produce semiconductor wafers"
+            ),
+        ),
+    ),
+    ALLEGRO: (
+        DisclosureRule(
+            ("United Microelectronics Corporation", "Polar Semiconductor", "Tower Semiconductor", TSMC.name),
+            "One of the primary third-party wafer fabricators for IC products", FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r'We currently rely on a limited number of third-party wafer fabrication facilities for '
+                r'the fabrication of semiconductor wafers used in the manufacture of our IC products, '
+                r'primarily United Microelectronics Corporation \(“UMC”\), Polar Semiconductor, LLC '
+                r'\(“PSL”\), Tower Semiconductor Ltd\. \(“Tower”\) and Taiwan Semiconductor Manufacturing '
+                r'Company \(“TSMC”\)'
+            ),
+        ),
+    ),
+    QUICKLOGIC: (
+        DisclosureRule(
+            ("GlobalFoundries", TSMC.name),
+            "One of two primary wafer fabricators for commercial products", FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r'For our commercial products, we outsource wafer fabrication primarily to '
+                r'GlobalFoundries and Taiwan Semiconductor Manufacturing Company Limited \("TSMC"\)'
+            ),
+        ),
+    ),
+    IMPINJ: (
+        DisclosureRule(
+            (TSMC.name,),
+            "Endpoint IC wafer manufacturing, primarily in Taiwan", FOUNDRY_CHANNEL,
+            disclosure_pattern(
+                r'Taiwan Semiconductor Manufacturing Company Limited, or TSMC, manufactures our endpoint '
+                r'IC wafers primarily in Taiwan and has been our supplier since 2003'
             ),
         ),
     ),

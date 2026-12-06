@@ -56,7 +56,7 @@ Open [Atlas on localhost](http://localhost:5173). Select the second-order path t
 
 ## Import semiconductor filings
 
-Atlas fetches original annual reports from [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces). The EUV equipment investigation covers ASML, Intel, and Lam Research. The wafer foundry investigation covers 24 issuers, including indie Semiconductor, Silicon Motion, and Ambiq Micro.
+Atlas fetches original annual reports from [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces). The EUV equipment investigation covers ASML, Intel, and Lam Research. The wafer foundry investigation covers 27 issuers, including Allegro MicroSystems, QuickLogic, and Impinj.
 
 From `backend/`, run the migrations, then set `ATLAS_SEC_USER_AGENT` to the application name followed by an operator contact email, as described in the [SEC developer guidance](https://www.sec.gov/about/webmaster-frequently-asked-questions#developers). Atlas sends this value only as the HTTP User-Agent for its SEC requests. Keep it in your environment or an untracked `.env` file.
 
@@ -105,6 +105,6 @@ To verify the complete FY2025 SEC filings, set `ATLAS_SEC_USER_AGENT` as above a
 ATLAS_SEC_LIVE_TEST=1 python -m unittest discover -s tests -p test_edgar_live.py -v
 ```
 
-In PowerShell, set `$env:ATLAS_SEC_LIVE_TEST = '1'` before running the Python command. The test downloads all 27 full FY2025 filings into a disposable database and verifies their issuer identities, the 40 expected dependency pairs, the original SEC URLs, and the exact stored offsets for supporting and qualifying passages. It also verifies that historical, unnamed, and future disclosures in the test set do not add current supplier links.
+In PowerShell, set `$env:ATLAS_SEC_LIVE_TEST = '1'` before running the Python command. The test downloads all 30 full FY2025 filings into a disposable database and verifies their issuer identities, the 47 expected dependency pairs, the original SEC URLs, and the exact stored offsets for supporting and qualifying passages. It also verifies that historical, unnamed, and future disclosures in the test set do not add current supplier links.
 
 [Implementation status](docs/roadmap/current-state.md) · [Roadmap](docs/roadmap/roadmap.md)
