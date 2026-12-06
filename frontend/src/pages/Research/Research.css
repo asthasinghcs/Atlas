@@ -6,7 +6,7 @@
     padding-bottom: 21px;
     border-bottom: 1px solid var(--border-primary);
 }
-.research-top h1 { font-size: 26px; font-weight: 650; letter-spacing: -.04em; }
+.research-top h1 { font-size: 17px; font-weight: 650; letter-spacing: -.035em; }
 .research-top p, .section-note, .claim-scope { color: var(--text-secondary); font-size: 13px; }
 .research > [role], .empty-research { margin: 26px 0; }
 .discovery-filter { max-width: 280px; margin: 16px 0 24px; }
@@ -20,11 +20,12 @@
 .discovery-signal details { margin-top: 12px; }
 .discovery-signal summary { color: var(--color-primary); cursor: pointer; font-size: 13px; }
 
-.case-index { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 17px 0 28px; }
+.case-index { display: flex; gap: 18px; margin: 12px 0 26px; overflow-x: auto; padding-bottom: 4px; }
 .case-index a {
     color: var(--text-secondary);
     text-decoration: none;
     font-size: 13px;
+    flex: 0 0 auto;
     padding: 5px 0 8px;
     border-bottom: 2px solid transparent;
 }
@@ -46,13 +47,40 @@
     text-transform: uppercase;
 }
 .investigation-header h2 {
-    font-size: clamp(32px, 4.3vw, 62px);
+    font-size: clamp(27px, 3.4vw, 50px);
     font-weight: 650;
     line-height: 1.07;
     letter-spacing: -.055em;
     margin: 9px 0 14px;
 }
 .investigation-question { color: var(--text-secondary); max-width: 66ch; font-size: 14px; line-height: 1.65; }
+.investigation-date { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.revision-rail {
+    display: flex;
+    overflow-x: auto;
+    gap: 4px;
+    padding: 16px 2px 7px;
+    border-bottom: 1px solid var(--border-primary);
+}
+.revision-rail button {
+    flex: 0 0 auto;
+    display: grid;
+    justify-items: start;
+    gap: 5px;
+    padding: 8px 13px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+.revision-rail button span { color: var(--color-secondary); font-weight: 650; }
+.revision-rail button:hover, .revision-rail button[aria-current] {
+    background: var(--surface-secondary);
+    border-color: var(--border-secondary);
+    color: var(--text-primary);
+}
 .revision-picker {
     display: grid;
     gap: 8px;
@@ -91,33 +119,70 @@
     border-left: 2px solid var(--color-primary);
     background: var(--surface-primary);
     padding: 17px 19px 19px;
+    margin: 22px 0 15px;
 }
 .hypothesis p { margin-top: 8px; font-size: 15px; line-height: 1.65; }
-.path-section { margin-top: 26px; }
-.path-section > h2, .evidence-ledger > h2, .research-notes h2 {
+.network-heading { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 12px; }
+.network-heading a { font-size: 12px; color: #c4afff; }
+.network-heading h2, .evidence-ledger > h2, .research-notes h2 {
     font-size: 17px;
     font-weight: 650;
     letter-spacing: -.025em;
 }
 .section-note { margin-top: 6px; line-height: 1.55; }
-.path-list { margin-top: 12px; border-top: 1px solid var(--border-primary); }
-.path-list > p { padding: 12px 0; color: var(--text-secondary); }
-.exposure-path {
+.network-canvas {
+    --wire: #627092;
     display: grid;
-    gap: 5px;
-    width: 100%;
-    background: transparent;
+    grid-template-columns: minmax(95px, .84fr) minmax(0, 1.3fr);
+    align-items: center;
+    gap: 34px;
+    padding: clamp(12px, 2.2vw, 26px);
+    min-height: 218px;
+    border: 1px solid var(--border-secondary);
+    border-radius: 12px;
+    background: radial-gradient(circle, #30374b 1px, transparent 1px) 0 0 / 16px 16px, #0d1019;
+}
+.network-spokes {
+    display: grid;
+    gap: 10px;
+    position: relative;
+    border-left: 1px solid var(--wire);
+    padding-left: 18px;
+    min-width: 0;
+}
+.network-spokes p { color: var(--text-secondary); font-size: 12px; }
+.network-node {
+    position: relative;
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    background: #171c2a;
     text-align: left;
-    border: none;
-    border-bottom: 1px solid var(--border-primary);
-    padding: 12px 10px;
-    color: inherit;
+    border: 1px solid var(--border-secondary);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--text-primary);
+    font: inherit;
     cursor: pointer;
 }
-.exposure-path:hover, .exposure-path[aria-pressed="true"] { background: var(--surface-secondary); }
-.exposure-path[aria-pressed="true"] { box-shadow: inset 2px 0 var(--color-secondary); }
-.path-level { font-size: 11px; font-weight: 600; color: var(--color-secondary); }
-.path-chain { font-size: 14px; font-weight: 550; overflow-wrap: anywhere; }
+.network-node span, .network-node small { color: var(--text-secondary); font-size: 10px; }
+.network-node strong { font-size: 13px; line-height: 1.35; }
+.network-root { background: #241c37; border-color: #8064bb; }
+.network-root span { color: #d4bfff; }
+.network-node:hover, .network-node[aria-pressed="true"] { border-color: var(--color-secondary); }
+.network-node:focus-visible, .revision-rail button:focus-visible { outline: 2px solid #c4afff; outline-offset: 2px; }
+.network-root::after, .network-leaf::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    height: 1px;
+    background: var(--wire);
+    pointer-events: none;
+}
+.network-root::after { width: 35px; left: 100%; }
+.network-leaf::before { width: 19px; right: 100%; }
+.hypothesis-diff h3 + p { margin-bottom: 12px; }
 .path-controls { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 9px; font-size: 12px; }
 .path-controls button {
     color: var(--color-primary);

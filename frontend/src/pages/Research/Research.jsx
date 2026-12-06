@@ -111,14 +111,14 @@ function EvidenceLedger({ dependencies }) {
                     </div>
                     <h3>{dependency.consumer} → {dependency.supplier}</h3>
                     <p className="claim-scope">{dependency.scope}</p>
-                    {dependency.evidence.map((item) => (
+                    {[...dependency.evidence].sort((left, right) => left.published_at.localeCompare(right.published_at)).map((item) => (
                         <figure className="citation" key={item.id}>
                             <figcaption>
                                 <span>{item.publisher} · {item.source_type}</span>
                                 <a href={item.url} target="_blank" rel="noopener noreferrer">
                                     {item.title}<span aria-hidden="true"> ↗</span>
                                 </a>
-                                <span>{item.locator} · {formatDate(item.published_at)}</span>
+                                <span>{item.locator} · <time dateTime={item.published_at}>{formatDate(item.published_at)}</time></span>
                             </figcaption>
                             <blockquote>“{item.excerpt}”</blockquote>
                             <p><strong>{stanceLabels[item.stance]}.</strong> {item.note}</p>
@@ -168,6 +168,12 @@ function RevisionChanges({ record }) {
             <summary>Compare with {formatDate(previous.as_of)} · v{previous.version}</summary>
             {history.loading && <p role="status">Loading previous revision…</p>}
             {history.error && <p role="alert">{history.error}</p>}
+            {history.data && history.data.hypothesis !== record.hypothesis && (
+                <section className="hypothesis-diff">
+                    <h3>Earlier hypothesis</h3><p>{history.data.hypothesis}</p>
+                    <h3>Selected hypothesis</h3><p>{record.hypothesis}</p>
+                </section>
+            )}
             {history.data && (groups.every(([, items]) => items.length === 0)
                 ? <p>Dependency evidence and status match the previous revision.</p>
                 : groups.filter(([, items]) => items.length > 0).map(([label, items]) => (
@@ -202,43 +208,46 @@ function Investigation({ record, onRevisionChange }) {
                     <h2>{record.title}</h2>
                     <p className="investigation-question">{record.question}</p>
                 </div>
-                <label className="revision-picker">
-                    <span className="eyebrow">Revision</span>
-                    <select value={record.version} onChange={(event) => onRevisionChange(event.target.value)}>
-                        {record.revisions.map((revision) => (
-                            <option key={revision.version} value={revision.version}>
-                                {formatDate(revision.as_of)} · v{revision.version}
-                            </option>
-                        ))}
-                    </select>
-                </label>
+                <span className="investigation-date">As of {formatDate(record.as_of)}</span>
             </header>
+            <nav className="revision-rail" aria-label="Research timeline">
+                {[...record.revisions].reverse().map((revision) => (
+                    <button key={revision.version} type="button" aria-current={revision.version === record.version ? "step" : undefined}
+                        onClick={() => onRevisionChange(revision.version)}>
+                        <span>v{revision.version}</span>
+                        <time dateTime={revision.as_of}>{formatDate(revision.as_of)}</time>
+                    </button>
+                ))}
+            </nav>
 
             <div className="investigation-layout">
                 <div className="findings">
-                    <RevisionChanges record={record} />
-                    <section className="hypothesis">
-                        <h2 className="eyebrow">Working hypothesis</h2>
-                        <p>{record.hypothesis}</p>
-                    </section>
                     <section className="path-section">
-                        <h2>Exposure paths</h2>
-                        <p className="section-note">Potential downstream effects from {record.anchor}. Select a path to inspect its sources.</p>
-                        <div className="path-list">
-                            {record.paths.length === 0 && <p>No supported path from this supplier in this revision.</p>}
-                            {record.paths.map((path, index) => {
-                                const chain = path.dependency_ids.map((id) => byId.get(id).consumer);
-                                return (
-                                    <button className="exposure-path" key={path.dependency_ids.join("-")} type="button"
-                                        aria-pressed={selectedPath === index}
-                                        onClick={() => setSelectedPath(selectedPath === index ? null : index)}>
-                                        <span className="path-level">
-                                            {chain.length === 1 ? "Direct dependency" : "Second order · inference"}
-                                        </span>
-                                        <span className="path-chain">{[record.anchor, ...chain].join(" → ")}</span>
-                                    </button>
-                                );
-                            })}
+                        <div className="network-heading">
+                            <h2>Exposure map</h2>
+                            <a href="#evidence-heading">Inspect evidence ↓</a>
+                        </div>
+                        <div className="network-canvas">
+                            <button type="button" className="network-node network-root"
+                                aria-pressed={selectedPath === null} onClick={() => setSelectedPath(null)}>
+                                <span>Supplier</span><strong>{record.anchor}</strong>
+                            </button>
+                            <div className="network-spokes">
+                                {record.paths.length === 0 && <p>No supported downstream paths.</p>}
+                                {record.paths.map((path, index) => {
+                                    const edges = path.dependency_ids.map((id) => byId.get(id));
+                                    const target = edges.at(-1);
+                                    return (
+                                        <button className="network-node network-leaf" key={path.dependency_ids.join("-")} type="button"
+                                            aria-pressed={selectedPath === index}
+                                            onClick={() => setSelectedPath(selectedPath === index ? null : index)}>
+                                            <span>{edges.length === 1 ? "Direct dependency" : `Via ${edges[0].consumer} · inference`}</span>
+                                            <strong>{target.consumer}</strong>
+                                            <small>{statusLabels[target.status]}</small>
+                                        </button>
+                                    );
+                                })}
+                            </div>
                         </div>
                         {(selected || record.paths_truncated) && (
                             <div className="path-controls">
@@ -247,6 +256,11 @@ function Investigation({ record, onRevisionChange }) {
                             </div>
                         )}
                     </section>
+                    <section className="hypothesis">
+                        <h2 className="eyebrow">Working hypothesis</h2>
+                        <p>{record.hypothesis}</p>
+                    </section>
+                    <RevisionChanges record={record} />
                     <section className="research-notes">
                         <div>
                             <h2>Assumptions</h2>
@@ -276,8 +290,7 @@ export default function Research() {
     return (
         <div className="research">
             <div className="research-top">
-                <h1>Research</h1>
-                <p>Investigations, supporting sources, and revisions.</p>
+                <h1>Research workspace</h1>
             </div>
             {library.loading && <p role="status">Loading investigations…</p>}
             {library.error && <p role="alert">{library.error}</p>}

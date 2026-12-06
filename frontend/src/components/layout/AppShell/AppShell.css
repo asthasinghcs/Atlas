@@ -1,12 +1,10 @@
 .app-shell {
-    display: grid;
-    grid-template-columns: 180px minmax(0, 1fr);
     min-height: 100vh;
     background: var(--bg-app);
     color: var(--text-primary);
 }
 
-.page-content { min-width: 0; padding: clamp(22px, 3vw, 46px); }
+.page-content { min-width: 0; padding: clamp(16px, 2.6vw, 38px); }
 
 .skip-link {
     position: absolute;
