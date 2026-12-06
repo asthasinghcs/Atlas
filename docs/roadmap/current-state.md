@@ -14,6 +14,8 @@ The semiconductor pilot imports 30 original annual SEC filings, checks identitie
 
 The fixed v1 SEC cohort adds six issuers across aviation, beverages, and biopharma. The five filing investigations together cover 36 original filings and 50 dependencies. The workbench supports evidence search and comparison with the previous saved revision.
 
+Atlas v2 keeps the same issuer cohort and adds a dated FAA publication to the commercial aircraft investigation. The workbench stores authenticated review notes against individual passages, including questions and challenges, while retaining the published evidence and its prior revisions.
+
 RSS extraction, co-mentions, and day-to-day mention changes provide leads for investigation. The original coverage score is a heuristic over counts in Atlas’s corpus. Its values have no calibration as financial influence, outcome probability, or confidence.
 
 ## Remaining gaps

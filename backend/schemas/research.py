@@ -95,6 +95,7 @@ class RevisionSummary(BaseModel):
 
 
 class EvidenceResult(BaseModel):
+    id: int
     document_id: int
     title: str
     publisher: str
@@ -107,6 +108,18 @@ class EvidenceResult(BaseModel):
     excerpt_start: int
     excerpt_end: int
     note: str
+
+
+class EvidenceReviewInput(InputModel):
+    verdict: Literal["agree", "question", "challenge"]
+    note: Note
+
+
+class EvidenceReviewResult(EvidenceReviewInput):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    created_at: datetime
 
 
 class DependencyResult(BaseModel):

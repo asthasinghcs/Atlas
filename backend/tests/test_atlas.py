@@ -68,6 +68,29 @@ class Tests(unittest.TestCase):
             self.assertEqual(self.client.post("/documents/", json=DOCUMENT).status_code, 401)
             self.assertEqual(self.client.post("/cleanup/").status_code, 401)
 
+    def test_evidence_reviews_are_authenticated_and_revision_scoped(self):
+        with self.session() as db:
+            import_case(db, pilot(1))
+            import_case(db, pilot(2))
+        case = "/research/euv-optics-dependency"
+        first = self.client.get(case, params={"version": 1}).json()
+        latest = self.client.get(case).json()
+        evidence = latest["dependencies"][0]["evidence"][0]
+        endpoint = f"/research/evidence/{evidence['id']}/reviews"
+        previous_id = first["dependencies"][0]["evidence"][0]["id"]
+        payload = {"verdict": "challenge", "note": "This passage supports a narrower supplier relationship."}
+        headers = {"Authorization": f"Bearer {TOKEN}"}
+        with patch.dict(os.environ, {"ATLAS_WRITE_TOKEN": TOKEN}):
+            self.assertEqual(self.client.post(endpoint, json=payload).status_code, 401)
+            self.assertEqual(self.client.post(endpoint, json={**payload, "note": "  "}, headers=headers).status_code, 422)
+            self.assertEqual(self.client.post("/research/evidence/99999/reviews", json=payload, headers=headers).status_code, 404)
+            saved = self.client.post(endpoint, json=payload, headers=headers)
+            self.assertEqual(saved.status_code, 200)
+            self.assertEqual(self.client.post(endpoint, json=payload, headers=headers).json(), saved.json())
+        self.assertEqual(self.client.get(endpoint).json(), [saved.json()])
+        self.assertEqual(self.client.get(f"/research/evidence/{previous_id}/reviews").json(), [])
+        self.assertEqual(self.client.get(case).json(), latest)
+
     def test_untrusted_host_rejected(self):
         response = self.client.get("/", headers={"Host": "untrusted.example"})
         self.assertEqual(response.status_code, 400)

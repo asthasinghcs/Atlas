@@ -428,7 +428,10 @@ class EdgarTests(unittest.TestCase):
                 item for item in latest["dependencies"]
                 if (item["consumer"], item["supplier"]) == (dependency["consumer"], dependency["supplier"])
             )
-            self.assertEqual(updated["evidence"], dependency["evidence"])
+            self.assertEqual(
+                [{key: value for key, value in item.items() if key != "id"} for item in updated["evidence"]],
+                [{key: value for key, value in item.items() if key != "id"} for item in dependency["evidence"]],
+            )
 
     def test_previously_imported_filing_can_gain_a_dependency_from_cached_text(self):
         client = EdgarClient(transport(responses()), USER_AGENT)

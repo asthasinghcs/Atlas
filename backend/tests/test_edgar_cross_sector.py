@@ -7,7 +7,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from db.base import Base
-from ingestion.edgar import _CROSS_SECTOR_PILOTS, import_industry
+from ingestion.edgar import _CROSS_SECTOR_PILOTS, _PILOTS, _V2_PILOTS, import_industry
 from ingestion.edgar_client import EdgarClient
 from models import Document, EdgarFiling
 from research.edgar_dependencies import COKE_CONSOLIDATED, KINIKSA, SOUTHWEST, extract_dependencies
@@ -31,6 +31,12 @@ EXPECTED = {
 
 
 class CrossSectorRulesTest(unittest.TestCase):
+    def test_v2_keeps_the_company_cohort_fixed(self):
+        self.assertEqual(
+            [pilot.issuers for pilot in _V2_PILOTS],
+            [pilot.issuers for pilot in _PILOTS + _CROSS_SECTOR_PILOTS],
+        )
+
     def test_matches_only_supported_roles(self):
         disclosures = (
             (SOUTHWEST, "The Company is currently dependent on Boeing as the sole manufacturer of the Company's aircraft",
@@ -81,3 +87,20 @@ class CrossSectorLiveTest(unittest.TestCase):
                 self.assertIn(accession.replace("-", ""), evidence.url)
                 self.assertEqual(evidence.excerpt, document.content[evidence.excerpt_start:evidence.excerpt_end])
                 self.assertEqual(sha256(" ".join(evidence.excerpt.split()).encode()).hexdigest(), digest)
+        aircraft = _V2_PILOTS[len(_PILOTS)]
+        with requests.Session() as http, Session(engine) as db:
+            client = EdgarClient(http, os.environ["ATLAS_SEC_USER_AGENT"])
+            result = import_industry(db, client, 2025, pilots=(aircraft,))
+            self.assertEqual((result.filings, result.new_filings, result.dependencies), (2, 0, 1))
+            self.assertEqual(result.revisions, {"edgar-commercial-aircraft-2025": 2})
+            self.assertEqual(import_industry(db, client, 2025, pilots=(aircraft,)).revisions, result.revisions)
+        with Session(engine) as db:
+            revision = read_case(db, "edgar-commercial-aircraft-2025", None)
+            claim, = revision.dependencies
+            self.assertEqual(claim.status, "qualified")
+            self.assertEqual({item.stance for item in claim.evidence}, {"supports", "qualifies"})
+            agency = next(item for item in claim.evidence if item.stance == "qualifies")
+            self.assertEqual(agency.publisher, "Federal Aviation Administration")
+            self.assertEqual(agency.excerpt, "Boeing and the FAA will issue airworthiness certificates on alternating weeks.")
+            old = read_case(db, revision.slug, 1)
+            self.assertEqual(len(old.dependencies[0].evidence), 1)
