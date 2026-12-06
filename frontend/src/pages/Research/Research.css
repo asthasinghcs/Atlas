@@ -9,6 +9,16 @@
 .research-top h1 { font-size: 26px; font-weight: 650; letter-spacing: -.04em; }
 .research-top p, .section-note, .claim-scope { color: var(--text-secondary); font-size: 13px; }
 .research > [role], .empty-research { margin: 26px 0; }
+.discovery-filter { max-width: 280px; margin: 16px 0 24px; }
+.discovery-signal {
+    max-width: 850px;
+    padding: 18px 0;
+    border-top: 1px solid var(--border-primary);
+    overflow-wrap: anywhere;
+}
+.discovery-signal h2 { font-size: 20px; margin-top: 5px; }
+.discovery-signal details { margin-top: 12px; }
+.discovery-signal summary { color: var(--color-primary); cursor: pointer; font-size: 13px; }
 
 .case-index { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 17px 0 28px; }
 .case-index a {
