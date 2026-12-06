@@ -36,7 +36,17 @@ ALLEGRO = Issuer(866291, "Allegro MicroSystems", "10-K")
 QUICKLOGIC = Issuer(882508, "QuickLogic", "10-K")
 IMPINJ = Issuer(1114995, "Impinj", "10-K")
 
+SOUTHWEST = Issuer(92380, "Southwest Airlines", "10-K")
+BOEING = Issuer(12927, "Boeing", "10-K")
+COKE_CONSOLIDATED = Issuer(317540, "Coca-Cola Consolidated", "10-K")
+COCA_COLA = Issuer(21344, "The Coca-Cola Company", "10-K")
+KINIKSA = Issuer(1730430, "Kiniksa Pharmaceuticals", "10-K")
+REGENERON = Issuer(872589, "Regeneron Pharmaceuticals", "10-K")
+
 OPTICS_SUPPLIER = "Carl Zeiss SMT"
+AIRCRAFT_CHANNEL = "commercial-aircraft"
+BEVERAGE_CHANNEL = "beverage-supply"
+PHARMA_CHANNEL = "drug-substance"
 EUV_CHANNEL = "euv-lithography"
 FOUNDRY_CHANNEL = "wafer-foundry"
 _TSMC_NAME = r"(?:Taiwan Semiconductor Manufacturing Company(?: Limited)? \(TSMC\)|TSMC)"
@@ -367,6 +377,33 @@ _RULES = {
             disclosure_pattern(
                 r'Taiwan Semiconductor Manufacturing Company Limited, or TSMC, manufactures our endpoint '
                 r'IC wafers primarily in Taiwan and has been our supplier since 2003'
+            ),
+        ),
+    ),
+    SOUTHWEST: (
+        DisclosureRule(
+            (BOEING.name,), "Sole manufacturer of Southwest's aircraft fleet", AIRCRAFT_CHANNEL,
+            disclosure_pattern(r"The Company is currently dependent on Boeing as the sole manufacturer of the Company['’]s aircraft"),
+        ),
+    ),
+    COKE_CONSOLIDATED: (
+        DisclosureRule(
+            (COCA_COLA.name,), "Sole source for Coca-Cola products or the concentrates and syrups used to make them",
+            BEVERAGE_CHANNEL,
+            disclosure_pattern(
+                r"Approximately [0-9]{1,3}% of the Company['’]s total bottle/can sales volume to retail customers "
+                r"consists of products of The Coca[-‑]Cola Company, which is the sole supplier of these products "
+                r"or of the concentrates or syrups required to manufacture these products"
+            ),
+        ),
+    ),
+    KINIKSA: (
+        DisclosureRule(
+            (REGENERON.name,), "Sole source for ARCALYST drug substance pending qualification of Samsung",
+            PHARMA_CHANNEL,
+            disclosure_pattern(
+                r"Regeneron is currently our sole source manufacturer of ARCALYST drug substance "
+                r"and will remain so until we qualify Samsung as a replacement CDMO"
             ),
         ),
     ),

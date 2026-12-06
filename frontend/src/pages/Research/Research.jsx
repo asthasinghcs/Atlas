@@ -19,10 +19,29 @@ function formatDate(date) {
 }
 
 function EvidenceLedger({ dependencies }) {
+    const [search, setSearch] = useState("");
+    const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const matches = dependencies.filter((dependency) => {
+        const fields = [
+            dependency.consumer, dependency.supplier, dependency.scope,
+            ...dependency.evidence.flatMap((item) => [item.publisher, item.title, item.excerpt]),
+        ].join(" ").toLowerCase();
+        return terms.every((term) => fields.includes(term));
+    });
     return (
         <aside className="evidence-ledger" aria-labelledby="evidence-heading">
             <h2 id="evidence-heading">Evidence ledger</h2>
-            {dependencies.map((dependency) => (
+            <label className="evidence-search">
+                <span>Find evidence</span>
+                <input type="search" value={search} onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Company, product, or passage" />
+            </label>
+            {terms.length > 0 && (
+                <p className="section-note" role="status">
+                    {matches.length === 0 ? "No matching dependencies." : `${matches.length} of ${dependencies.length} dependencies`}
+                </p>
+            )}
+            {matches.map((dependency) => (
                 <section key={dependency.id} className="evidence-claim">
                     <div className="claim-meta">
                         <span data-evidence-status={dependency.status}>{statusLabels[dependency.status]}</span>
@@ -46,6 +65,59 @@ function EvidenceLedger({ dependencies }) {
                 </section>
             ))}
         </aside>
+    );
+}
+
+function dependencyKey(dependency) {
+    return JSON.stringify([dependency.consumer, dependency.supplier, dependency.channel, dependency.scope]);
+}
+
+function evidenceSignature(dependency) {
+    return JSON.stringify([
+        dependency.state, dependency.status,
+        dependency.evidence.map((item) => JSON.stringify([
+            item.url, item.published_at, item.stance, item.excerpt, item.excerpt_start, item.excerpt_end,
+        ])).sort(),
+    ]);
+}
+
+function RevisionChanges({ record }) {
+    const [expanded, setExpanded] = useState(false);
+    const previous = record.revisions.find((revision) => revision.version === record.version - 1);
+    const history = useAtlas(expanded && previous
+        ? `/research/${encodeURIComponent(record.slug)}?version=${previous.version}`
+        : null);
+    if (!previous) return null;
+
+    const before = new Map(history.data?.dependencies.map((dependency) => [dependencyKey(dependency), dependency]));
+    const after = new Map(record.dependencies.map((dependency) => [dependencyKey(dependency), dependency]));
+    const groups = [
+        ["Added", record.dependencies.filter((dependency) => !before.has(dependencyKey(dependency)))],
+        ["Removed", (history.data?.dependencies ?? []).filter((dependency) => !after.has(dependencyKey(dependency)))],
+        ["Evidence or status changed", record.dependencies.filter((dependency) => {
+            const earlier = before.get(dependencyKey(dependency));
+            return earlier && evidenceSignature(earlier) !== evidenceSignature(dependency);
+        })],
+    ];
+
+    return (
+        <details className="revision-changes" onToggle={(event) => setExpanded(event.currentTarget.open)}>
+            <summary>Compare with {formatDate(previous.as_of)} · v{previous.version}</summary>
+            {history.loading && <p role="status">Loading previous revision…</p>}
+            {history.error && <p role="alert">{history.error}</p>}
+            {history.data && (groups.every(([, items]) => items.length === 0)
+                ? <p>Dependency evidence and status match the previous revision.</p>
+                : groups.filter(([, items]) => items.length > 0).map(([label, items]) => (
+                    <section key={label}>
+                        <h3>{label} ({items.length})</h3>
+                        <ul>
+                            {items.map((item) => (
+                                <li key={dependencyKey(item)}><strong>{item.consumer} → {item.supplier}</strong> · {item.scope}</li>
+                            ))}
+                        </ul>
+                    </section>
+                )))}
+        </details>
     );
 }
 
@@ -81,6 +153,7 @@ function Investigation({ record, onRevisionChange }) {
 
             <div className="investigation-layout">
                 <div className="findings">
+                    <RevisionChanges record={record} />
                     <section className="hypothesis">
                         <h2 className="eyebrow">Working hypothesis</h2>
                         <p>{record.hypothesis}</p>
