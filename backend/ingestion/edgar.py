@@ -21,6 +21,8 @@ from research.edgar_dependencies import (
     MICROCHIP, NAVITAS, NVIDIA, ONSEMI, OPTICS_SUPPLIER, PERASO, POWER_INTEGRATIONS,
     QUALCOMM, SITIME, TSMC, VALENS,
     ALLEGRO, AMBIQ, IMPINJ, INDIE, QUICKLOGIC, SILICON_MOTION,
+    AIRCRAFT_CHANNEL, BEVERAGE_CHANNEL, BOEING, COCA_COLA, COKE_CONSOLIDATED, KINIKSA,
+    PHARMA_CHANNEL, REGENERON, SOUTHWEST,
     extract_dependencies,
 )
 from research.import_case import save_case
@@ -91,6 +93,34 @@ class ImportResult:
     revisions: dict[str, int]
 
 
+_CROSS_SECTOR_PILOTS = (
+    FilingPilot(
+        "edgar-commercial-aircraft", "Commercial aircraft supply", (SOUTHWEST, BOEING),
+        AIRCRAFT_CHANNEL, BOEING.name,
+        "Which airline discloses reliance on Boeing for its aircraft fleet?",
+        "A disruption in aircraft deliveries could constrain fleet availability or growth.",
+        "The disruption overlaps scheduled deliveries and the operator cannot offset it through its existing fleet.",
+        "The filings do not establish the size or duration of an interruption.",
+    ),
+    FilingPilot(
+        "edgar-beverages", "Beverage supply", (COKE_CONSOLIDATED, COCA_COLA),
+        BEVERAGE_CHANNEL, COCA_COLA.name,
+        "Which bottler discloses sole sourcing for Coca-Cola products or ingredients?",
+        "A supply interruption could limit the bottler's ability to produce or distribute affected products.",
+        "The interruption affects products or ingredients covered by the bottler's disclosed arrangements.",
+        "The filing does not establish how much inventory or alternative capacity is available.",
+    ),
+    FilingPilot(
+        "edgar-biopharma", "Biopharma manufacturing", (KINIKSA, REGENERON),
+        PHARMA_CHANNEL, REGENERON.name,
+        "Which marketed medicine depends on a named drug-substance manufacturer?",
+        "A disruption could constrain supply while the intended replacement is being qualified.",
+        "Available inventory and approved sources cannot cover the interruption.",
+        "The filing does not establish when the replacement will receive all required approvals.",
+    ),
+)
+
+
 def build_investigation(
     pilot: FilingPilot, filings: list[Filing], sources: dict[str, FilingSource], fiscal_year: int,
 ) -> FilingInvestigation | None:
@@ -135,8 +165,12 @@ def build_investigation(
     )
 
 
-def import_industry(db: Session, client: EdgarClient, fiscal_year: int) -> ImportResult:
-    filings = [client.discover(issuer, fiscal_year) for pilot in _PILOTS for issuer in pilot.issuers]
+def import_industry(
+    db: Session, client: EdgarClient, fiscal_year: int, *, pilots: tuple[FilingPilot, ...] | None = None,
+) -> ImportResult:
+    pilots = _PILOTS if pilots is None else pilots
+    issuers = dict.fromkeys(issuer for pilot in pilots for issuer in pilot.issuers)
+    filings = [client.discover(issuer, fiscal_year) for issuer in issuers]
     with db.begin():
         cached = dict(db.execute(
             select(EdgarFiling.accession, Document.content)
@@ -157,7 +191,7 @@ def import_industry(db: Session, client: EdgarClient, fiscal_year: int) -> Impor
         for filing in filings
     }
     investigations = []
-    for pilot in _PILOTS:
+    for pilot in pilots:
         investigation = build_investigation(pilot, filings, sources, fiscal_year)
         if investigation is not None:
             investigations.append(investigation)
@@ -201,15 +235,21 @@ def import_industry(db: Session, client: EdgarClient, fiscal_year: int) -> Impor
 
 
 def main():
-    parser = ArgumentParser(description="Import annual SEC filings for the semiconductor supply-chain pilot")
+    parser = ArgumentParser(description="Import annual SEC filings for the Atlas research cohort")
     parser.add_argument("--fiscal-year", type=int, required=True)
+    parser.add_argument("--cohort", choices=("v1", "semiconductors", "cross-sector"), default="v1")
     args = parser.parse_args()
     if not 1000 <= args.fiscal_year <= date.today().year:
         parser.error("fiscal year must be a four-digit year ending by today")
     try:
         with requests.Session() as session, SessionLocal() as db:
             client = EdgarClient(session, os.getenv("ATLAS_SEC_USER_AGENT", ""))
-            result = import_industry(db, client, args.fiscal_year)
+            cohorts = {
+                "v1": _PILOTS + _CROSS_SECTOR_PILOTS,
+                "semiconductors": _PILOTS,
+                "cross-sector": _CROSS_SECTOR_PILOTS,
+            }
+            result = import_industry(db, client, args.fiscal_year, pilots=cohorts[args.cohort])
     except (ValueError, requests.RequestException) as error:
         parser.exit(1, f"EDGAR import failed: {error}\n")
 

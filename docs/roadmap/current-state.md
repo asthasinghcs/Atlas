@@ -12,6 +12,8 @@ The semiconductor pilot imports 30 original annual SEC filings, checks identitie
 
 ## Corpus signals
 
+The fixed v1 SEC cohort adds six issuers across aviation, beverages, and biopharma. The five filing investigations together cover 36 original filings and 50 dependencies. The workbench supports evidence search and comparison with the previous saved revision.
+
 RSS extraction, co-mentions, and day-to-day mention changes provide leads for investigation. The original coverage score is a heuristic over counts in Atlas’s corpus. Its values have no calibration as financial influence, outcome probability, or confidence.
 
 ## Remaining gaps

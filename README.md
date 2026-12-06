@@ -54,9 +54,9 @@ Open [Atlas on localhost](http://localhost:5173). Select the second-order path t
 - An updated source at an existing URL receives a new stored document. Earlier revisions still reference the original content.
 - RSS ingestion and the co-mention screen provide discovery signals. Co-mentions indicate shared documents. The research workflow uses a separate typed relationship model for source-backed claims.
 
-## Import semiconductor filings
+## Import the Atlas v1 research cohort
 
-Atlas fetches original annual reports from [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces). The EUV equipment investigation covers ASML, Intel, and Lam Research. The wafer foundry investigation covers 27 issuers, including Allegro MicroSystems, QuickLogic, and Impinj.
+Atlas v1 uses a fixed FY2025 cohort of 36 issuers across semiconductors, aviation, beverages, and biopharma. It reads original annual reports from [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces). The semiconductor cohort covers 30 issuers. The cross-sector cohort covers Southwest Airlines and Boeing, Coca-Cola Consolidated and The Coca-Cola Company, and Kiniksa Pharmaceuticals and Regeneron Pharmaceuticals.
 
 From `backend/`, run the migrations, then set `ATLAS_SEC_USER_AGENT` to the application name followed by an operator contact email, as described in the [SEC developer guidance](https://www.sec.gov/about/webmaster-frequently-asked-questions#developers). Atlas sends this value only as the HTTP User-Agent for its SEC requests. Keep it in your environment or an untracked `.env` file.
 
@@ -66,7 +66,7 @@ python -m alembic upgrade head
 python -m ingestion.edgar --fiscal-year 2025
 ```
 
-In PowerShell, use `$env:ATLAS_SEC_USER_AGENT = 'Atlas research workspace YOUR_CONTACT_EMAIL'`. The command prints a workbench URL for each investigation with supported findings.
+In PowerShell, use `$env:ATLAS_SEC_USER_AGENT = 'Atlas research workspace YOUR_CONTACT_EMAIL'`. The command prints a workbench URL for each of the five investigations. Use `--cohort cross-sector` to import the six new filings on their own. In the workbench, search the evidence ledger by company, product, or passage. Use the revision selector and comparison panel to see changes in dependencies and citations over time.
 
 An SEC HTTP 403 stops the import before publication. If the SEC reports an undeclared automated tool with a valid contact already configured, check its access guidance for the network you are using before rerunning.
 
@@ -105,6 +105,6 @@ To verify the complete FY2025 SEC filings, set `ATLAS_SEC_USER_AGENT` as above a
 ATLAS_SEC_LIVE_TEST=1 python -m unittest discover -s tests -p test_edgar_live.py -v
 ```
 
-In PowerShell, set `$env:ATLAS_SEC_LIVE_TEST = '1'` before running the Python command. The test downloads all 30 full FY2025 filings into a disposable database and verifies their issuer identities, the 47 expected dependency pairs, the original SEC URLs, and the exact stored offsets for supporting and qualifying passages. It also verifies that historical, unnamed, and future disclosures in the test set do not add current supplier links.
+Run the live suite with `python -m unittest discover -s tests -p 'test_edgar*.py' -v` to verify all 36 filings and 50 dependency pairs. In PowerShell, set `$env:ATLAS_SEC_LIVE_TEST = '1'` first. The live checks verify issuer identities, original SEC URLs, and exact offsets for supporting and qualifying passages.
 
 [Implementation status](docs/roadmap/current-state.md) · [Roadmap](docs/roadmap/roadmap.md)
