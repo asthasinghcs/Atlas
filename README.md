@@ -85,6 +85,10 @@ An SEC HTTP 403 stops the import before publication. If the SEC reports an undec
 
 ## Operations
 
+### Discovery in Atlas v3
+
+Open **Discovery** to find shared supplier exposure supported by multiple publishers in the same product channel, changes between recorded revisions, source disagreements, qualifications, and analyst challenges. Each signal includes the cited text and its saved revision. Revision changes identify changes in the evidence record. Exposure signals leave the probability, timing, and financial impact open.
+
 - **Existing databases.** Back up the database before applying migrations. The initial migration adopts the existing legacy tables and creates missing tables. The next migration adds research tables. Run `python -m alembic upgrade head` once before starting the API.
 - **Feed ingestion.** Install the English spaCy model with `python -m spacy download en_core_web_sm`, then run `python -m run_ingestion` from `backend`. The worker reads configured HTTPS feeds with bounded reads and stores their supplied contents. Schedule this command externally for recurring ingestion.
 - **Private workspace.** The API is intended for local use. Read endpoints can return stored research and documents. Keep it on loopback or place it behind your authenticated gateway before sharing it. Set explicitly allowed hosts with `ATLAS_ALLOWED_HOSTS` when required by the gateway. The dev frontend proxies `/api` to the backend. Configure the same proxy if serving a built frontend.

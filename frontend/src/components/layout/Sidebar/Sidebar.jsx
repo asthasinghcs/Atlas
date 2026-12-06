@@ -3,6 +3,7 @@ import "./Sidebar.css";
 
 const sections = [
     { path: "/", label: "Research" },
+    { path: "/discovery", label: "Discovery" },
     { path: "/signals", label: "Signals" },
     { path: "/graph", label: "Co-mentions" },
 ];

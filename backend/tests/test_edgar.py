@@ -388,6 +388,23 @@ class EdgarTests(unittest.TestCase):
             self.assertEqual(db.scalar(select(func.count()).select_from(Document)), 30)
             self.assertEqual(db.scalar(select(func.count()).select_from(ResearchRevision)), 2)
 
+    def test_discovery_groups_shared_exposure_across_filing_publishers(self):
+        client = EdgarClient(transport(responses()), USER_AGENT)
+        with self.sessions() as db:
+            import_industry(db, client, 2025)
+        response = self.http.get("/research/discovery/")
+        self.assertEqual(response.status_code, 200)
+        signals = response.json()["signals"]
+        shared = next(signal for signal in signals if signal["kind"] == "shared_supplier" and signal["title"].startswith("TSMC"))
+        findings = shared["findings"]
+        self.assertGreaterEqual(len({row["dependency"]["consumer"] for row in findings}), 2)
+        self.assertEqual({row["dependency"]["channel"] for row in findings}, {"wafer-foundry"})
+        self.assertGreaterEqual(len({
+            evidence["publisher"] for row in findings for evidence in row["dependency"]["evidence"]
+            if evidence["stance"] == "supports"
+        }), 2)
+        self.assertIn("unverified", shared["uncertainty"])
+
     def test_expanded_pilot_keeps_the_already_imported_euv_revision(self):
         client = EdgarClient(transport(responses()), USER_AGENT)
         with self.sessions() as db:

@@ -90,6 +90,10 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.client.get(endpoint).json(), [saved.json()])
         self.assertEqual(self.client.get(f"/research/evidence/{previous_id}/reviews").json(), [])
         self.assertEqual(self.client.get(case).json(), latest)
+        signals = self.client.get("/research/discovery/").json()["signals"]
+        challenge, = [signal for signal in signals if signal["kind"] == "challenge"]
+        self.assertEqual(challenge["findings"][0]["revision"], 2)
+        self.assertTrue(any(signal["kind"] == "change" for signal in signals))
 
     def test_untrusted_host_rejected(self):
         response = self.client.get("/", headers={"Host": "untrusted.example"})
@@ -208,6 +212,13 @@ class Tests(unittest.TestCase):
         self.assertEqual([path["company"] for path in result["paths"]], ["ASML"])
         self.assertEqual(result["dependencies"][1]["status"], "contested")
         self.assertEqual(len(result["dependencies"][1]["evidence"]), 2)
+        signals = self.client.get("/research/discovery/").json()["signals"]
+        conflict, = [signal for signal in signals if signal["kind"] == "conflict"]
+        cites = conflict["findings"][0]["dependency"]["evidence"]
+        self.assertEqual({cite["stance"] for cite in cites}, {"supports", "contradicts"})
+        for cite in cites:
+            document = self.client.get(f"/documents/{cite['document_id']}").json()
+            self.assertEqual(cite["excerpt"], document["content"][cite["excerpt_start"]:cite["excerpt_end"]])
 
     def test_invalid_evidence_span_is_rejected(self):
         data = pilot(1).model_dump(mode="json")

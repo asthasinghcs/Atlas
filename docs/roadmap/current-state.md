@@ -16,6 +16,8 @@ The fixed v1 SEC cohort adds six issuers across aviation, beverages, and biophar
 
 Atlas v2 keeps the same issuer cohort and adds a dated FAA publication to the commercial aircraft investigation. The workbench stores authenticated review notes against individual passages, including questions and challenges, while retaining the published evidence and its prior revisions.
 
+Atlas v3 adds evidence-backed discovery over the same cohort. Shared supplier exposure requires different consumers and supporting publishers within a product channel. Source conflicts, analyst challenges, qualifications, and changes to saved revisions are surfaced with their citations and limits. Changes in the research record do not establish a change in market activity.
+
 RSS extraction, co-mentions, and day-to-day mention changes provide leads for investigation. The original coverage score is a heuristic over counts in Atlas’s corpus. Its values have no calibration as financial influence, outcome probability, or confidence.
 
 ## Remaining gaps

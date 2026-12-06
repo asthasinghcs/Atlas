@@ -8,6 +8,7 @@ from api.write_access import require_write_token
 from db.dependencies import get_db
 from ingestion.documents import lock_document_writes
 from models.research import DependencyEvidence, EvidenceReview
+from research.discovery import Discovery, discover
 from research.read import list_cases, read_case
 from schemas.research import EvidenceReviewInput, EvidenceReviewResult, ResearchResult, RevisionSummary, Slug
 
@@ -18,6 +19,11 @@ Database = Annotated[Session, Depends(get_db)]
 @router.get("/", response_model=list[RevisionSummary])
 def cases(db: Database):
     return list_cases(db)
+
+
+@router.get("/discovery/", response_model=Discovery)
+def discovery(db: Database):
+    return discover(db)
 
 
 @router.get("/evidence/{evidence_id}/reviews", response_model=list[EvidenceReviewResult])

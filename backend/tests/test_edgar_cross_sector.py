@@ -11,6 +11,7 @@ from ingestion.edgar import _CROSS_SECTOR_PILOTS, _PILOTS, _V2_PILOTS, import_in
 from ingestion.edgar_client import EdgarClient
 from models import Document, EdgarFiling
 from research.edgar_dependencies import COKE_CONSOLIDATED, KINIKSA, SOUTHWEST, extract_dependencies
+from research.discovery import discover
 from research.read import read_case
 
 
@@ -104,3 +105,8 @@ class CrossSectorLiveTest(unittest.TestCase):
             self.assertEqual(agency.excerpt, "Boeing and the FAA will issue airworthiness certificates on alternating weeks.")
             old = read_case(db, revision.slug, 1)
             self.assertEqual(len(old.dependencies[0].evidence), 1)
+            signals = discover(db).signals
+            change, = [signal for signal in signals if signal.kind == "change"]
+            self.assertEqual([finding.revision for finding in change.findings], [1, 2])
+            self.assertIn("does not establish", change.uncertainty)
+            self.assertTrue(any(signal.kind == "qualification" for signal in signals))
