@@ -8,7 +8,7 @@ The live workflow is versioned supply-chain investigation. The EUV example maps 
 
 The research store uses PostgreSQL tables managed by Alembic. SQLite supports the local demo. The importer records exact source spans, rejects future-dated sources for a version, and preserves previous revisions. Traversal is capped at two hops. Each inferred path is conditional on the investigation’s assumptions and analyst-assigned product channel.
 
-The semiconductor pilot imports 27 original annual SEC filings, checks identities against EDGAR CIKs, and stores normalized text by accession. Separate investigations track EUV equipment and wafer foundries. The FY2025 acceptance test checks 40 scoped dependency pairs and exact source ranges against the full filings. The latest expansion covers indie Semiconductor, Silicon Motion, and Ambiq Micro. The Navitas case records TSMC's announced GaN production exit as separate qualifying evidence.
+The semiconductor pilot imports 30 original annual SEC filings, checks identities against EDGAR CIKs, and stores normalized text by accession. Separate investigations track EUV equipment and wafer foundries. The FY2025 acceptance test checks 47 scoped dependency pairs and exact source ranges against the full filings. The latest expansion covers Allegro MicroSystems, QuickLogic, and Impinj. The Navitas case records TSMC's announced GaN production exit as separate qualifying evidence.
 
 ## Corpus signals
 
