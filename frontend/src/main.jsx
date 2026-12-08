@@ -7,12 +7,12 @@ import App from "./App";
 import "@fontsource-variable/inter/wght.css";
 import "./styles/global.css";
 
-const Router = import.meta.env.MODE === "demo" ? HashRouter : BrowserRouter;
+const routing = { Router: import.meta.env.MODE === "demo" ? HashRouter : BrowserRouter };
 
 ReactDOM.createRoot(document.getElementById("root")).render(
     <React.StrictMode>
-        <Router>
+        <routing.Router>
             <App />
-        </Router>
+        </routing.Router>
     </React.StrictMode>
 );
