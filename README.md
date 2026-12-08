@@ -2,9 +2,11 @@
 
 Atlas is a personal capital intelligence workstation. It helps an analyst turn company disclosures and other sources into a reviewable record of how a risk could travel through a business or industry.
 
-The first workflow follows an optics supplier through a disclosed dependency at ASML to a conditional downstream exposure in TSMC’s planned High-NA EUV adoption. The case includes two dated revisions and links to the original sources for each relationship.
+**[Open the Atlas v4 demo](https://asthasinghcs.github.io/Atlas/)** · [Southwest–Boeing timeline](https://asthasinghcs.github.io/Atlas/#/?case=edgar-commercial-aircraft-2025) · [Discovery](https://asthasinghcs.github.io/Atlas/#/discovery)
 
-![Atlas research workbench showing the EUV investigation and source ledger](docs/screenshots/research-workbench.png)
+![Atlas v4 exposure map with the TSMC supplier hub, selectable customer nodes, and the exact filing evidence for AMD](docs/screenshots/research-workbench.png)
+
+The public demo includes the 36-company research cohort, supplier exposure maps, dated revisions, and exact source citations. It serves a read-only snapshot. The local FastAPI and database setup below enables imports and authenticated evidence reviews.
 
 ## Try the research workflow
 
@@ -44,7 +46,9 @@ npm ci
 npm run dev
 ```
 
-Open [Atlas on localhost](http://localhost:5173). Select the second-order path to inspect its two supporting disclosures, then switch to the earlier revision to see the narrower hypothesis. Revision URLs are shareable within the same Atlas workspace.
+Open [Atlas on localhost](http://localhost:5173). Select a company on the exposure map to filter the evidence ledger. Use the dated revision rail to switch snapshots and compare hypotheses.
+
+The public demo is deployed through GitHub Pages. To refresh its reviewed snapshot from a clean v4 database, run `python -m research.export_demo ../examples/public-demo.json` from `backend/`. GitHub Actions publishes the demo-mode build and snapshot from `main`.
 
 ## How the research records work
 

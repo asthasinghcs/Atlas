@@ -31,6 +31,7 @@
 .sidebar-brand strong { font-size: 16px; letter-spacing: -.02em; }
 
 .sidebar-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.demo-label { margin-left: auto; font-size: 11px; color: var(--text-secondary); }
 .sidebar-nav a {
     padding: 9px 11px;
     border-bottom: 2px solid transparent;

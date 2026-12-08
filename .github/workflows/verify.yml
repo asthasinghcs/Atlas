@@ -63,3 +63,5 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm run build
+      - run: npm run build -- --mode demo
+      - run: node -e "const demo = require('../examples/public-demo.json'); if (!demo['/research/']?.length || !demo['/research/discovery/']?.signals?.length) process.exit(1)"

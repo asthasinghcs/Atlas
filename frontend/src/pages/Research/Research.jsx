@@ -122,7 +122,7 @@ function EvidenceLedger({ dependencies }) {
                             </figcaption>
                             <blockquote>“{item.excerpt}”</blockquote>
                             <p><strong>{stanceLabels[item.stance]}.</strong> {item.note}</p>
-                            <SourceReview evidenceId={item.id} />
+                            {import.meta.env.MODE !== "demo" && <SourceReview evidenceId={item.id} />}
                         </figure>
                     ))}
                 </section>
@@ -225,7 +225,10 @@ function Investigation({ record, onRevisionChange }) {
                     <section className="path-section">
                         <div className="network-heading">
                             <h2>Exposure map</h2>
-                            <a href="#evidence-heading">Inspect evidence ↓</a>
+                            <button className="evidence-jump" type="button"
+                                onClick={() => document.getElementById("evidence-heading")?.scrollIntoView()}>
+                                Inspect evidence ↓
+                            </button>
                         </div>
                         <div className="network-canvas">
                             <button type="button" className="network-node network-root"
