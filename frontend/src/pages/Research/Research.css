@@ -124,7 +124,16 @@
 }
 .hypothesis p { margin-top: 8px; font-size: 15px; line-height: 1.65; }
 .network-heading { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 12px; }
-.network-heading a { font-size: 12px; color: #c4afff; }
+.evidence-jump {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: #c4afff;
+    font: inherit;
+    font-size: 12px;
+    text-decoration: underline;
+    cursor: pointer;
+}
 .network-heading h2, .evidence-ledger > h2, .research-notes h2 {
     font-size: 17px;
     font-weight: 650;

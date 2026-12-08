@@ -7,6 +7,7 @@ const sections = [
     { path: "/signals", label: "Signals" },
     { path: "/graph", label: "Co-mentions" },
 ];
+const navigation = import.meta.env.MODE === "demo" ? sections.slice(0, 2) : sections;
 
 export default function Sidebar() {
     return (
@@ -18,10 +19,11 @@ export default function Sidebar() {
                 </span>
             </Link>
             <nav className="sidebar-nav" aria-label="Workspace">
-                {sections.map(({ path, label }) => (
+                {navigation.map(({ path, label }) => (
                     <NavLink key={path} to={path} end={path === "/"}>{label}</NavLink>
                 ))}
             </nav>
+            {import.meta.env.MODE === "demo" && <span className="demo-label">Read-only demo</span>}
         </aside>
     );
 }

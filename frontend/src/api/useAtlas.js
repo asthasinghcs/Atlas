@@ -1,6 +1,21 @@
 import { useEffect, useState } from "react";
 
 const API_BASE = import.meta.env.VITE_ATLAS_API_URL || "/api";
+const demo = import.meta.env.MODE === "demo";
+let snapshot;
+
+function demoData() {
+    snapshot ??= fetch(`${import.meta.env.BASE_URL}atlas-demo.json`)
+        .then((response) => {
+            if (!response.ok) throw new Error("The demo snapshot could not be loaded.");
+            return response.json();
+        })
+        .catch((error) => {
+            snapshot = undefined;
+            throw error;
+        });
+    return snapshot;
+}
 
 export async function submitEvidenceReview(id, review, token) {
     const response = await fetch(`${API_BASE}/research/evidence/${id}/reviews`, {
@@ -24,6 +39,13 @@ export function useAtlas(path) {
 
         async function load() {
             try {
+                if (demo) {
+                    const data = (await demoData())[path];
+                    if (!controller.signal.aborted) {
+                        setResult(data === undefined ? { path, error: "This record is unavailable in the demo." } : { path, data });
+                    }
+                    return;
+                }
                 const response = await fetch(API_BASE + path, {
                     signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]),
                     headers: { Accept: "application/json" },
@@ -36,7 +58,7 @@ export function useAtlas(path) {
                 if (!controller.signal.aborted) setResult(result);
             } catch {
                 if (!controller.signal.aborted) {
-                    setResult({ path, error: "Atlas could not reach the API. Try again." });
+                    setResult({ path, error: demo ? "The demo snapshot could not be loaded." : "Atlas could not reach the API. Try again." });
                 }
             }
         }

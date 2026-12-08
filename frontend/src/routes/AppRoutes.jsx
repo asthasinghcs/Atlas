@@ -5,14 +5,16 @@ import KnowledgeGraph from "../pages/KnowledgeGraph/KnowledgeGraph";
 import Research from "../pages/Research/Research";
 import Discovery from "../pages/Research/Discovery";
 
+const demo = import.meta.env.MODE === "demo";
+
 export default function AppRoutes() {
     return (
         <Routes>
             <Route element={<AppShell />}>
                 <Route index element={<Research />} />
                 <Route path="/discovery" element={<Discovery />} />
-                <Route path="/signals" element={<Dashboard />} />
-                <Route path="/graph" element={<KnowledgeGraph />} />
+                {!demo && <Route path="/signals" element={<Dashboard />} />}
+                {!demo && <Route path="/graph" element={<KnowledgeGraph />} />}
                 <Route path="*" element={<><h1>Page unavailable</h1><Link to="/">Open Research</Link></>} />
             </Route>
         </Routes>
