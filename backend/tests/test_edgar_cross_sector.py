@@ -13,6 +13,8 @@ from models import Document, EdgarFiling
 from research.edgar_dependencies import COKE_CONSOLIDATED, KINIKSA, SOUTHWEST, extract_dependencies
 from research.discovery import discover
 from research.read import read_case
+from research.update_aircraft import BOEING_REPORT, PASSAGES, SOUTHWEST_REPORT, _follow_up, update_aircraft
+from ingestion.edgar_client import EdgarError
 
 
 EXPECTED = {
@@ -32,6 +34,16 @@ EXPECTED = {
 
 
 class CrossSectorRulesTest(unittest.TestCase):
+    def test_aviation_follow_up_requires_a_unique_exact_passage(self):
+        statement, _ = PASSAGES[BOEING_REPORT]
+        content = f"Earlier context.\n{statement.replace(' at ', ' at\n')}\nOther information."
+        source, evidence = _follow_up(BOEING_REPORT, content)
+        self.assertEqual(" ".join(source.content[evidence.start:evidence.end].split()), statement)
+        with self.assertRaisesRegex(EdgarError, "found 2"):
+            _follow_up(BOEING_REPORT, f"{statement}\n{statement}")
+        with self.assertRaisesRegex(EdgarError, "found 0"):
+            _follow_up(BOEING_REPORT, "No reviewed passage.")
+
     def test_v2_keeps_the_company_cohort_fixed(self):
         self.assertEqual(
             [pilot.issuers for pilot in _V2_PILOTS],
@@ -110,3 +122,19 @@ class CrossSectorLiveTest(unittest.TestCase):
             self.assertEqual([finding.revision for finding in change.findings], [1, 2])
             self.assertIn("does not establish", change.uncertainty)
             self.assertTrue(any(signal.kind == "qualification" for signal in signals))
+        with requests.Session() as http, Session(engine) as db:
+            client = EdgarClient(http, os.environ["ATLAS_SEC_USER_AGENT"])
+            self.assertEqual(update_aircraft(db, client), 3)
+        with Session(engine) as db:
+            current = read_case(db, "edgar-commercial-aircraft-2025", None)
+            self.assertEqual(current.as_of, BOEING_REPORT.filed)
+            self.assertNotEqual(current.hypothesis, revision.hypothesis)
+            self.assertEqual(len(current.dependencies), 1)
+            self.assertEqual(len(current.dependencies[0].evidence), 4)
+            for filing in (BOEING_REPORT, SOUTHWEST_REPORT):
+                citation, = [item for item in current.dependencies[0].evidence if item.url == filing.url]
+                document = db.get(Document, citation.document_id)
+                self.assertEqual(citation.excerpt, document.content[citation.excerpt_start:citation.excerpt_end])
+                self.assertEqual(" ".join(citation.excerpt.split()), PASSAGES[filing][0])
+                self.assertEqual(citation.published_at.date(), filing.filed)
+            self.assertEqual(len(read_case(db, current.slug, 2).dependencies[0].evidence), 2)

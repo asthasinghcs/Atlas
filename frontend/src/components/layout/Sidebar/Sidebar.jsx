@@ -15,7 +15,6 @@ export default function Sidebar() {
                 <span className="brand-mark" aria-hidden="true">A</span>
                 <span>
                     <strong>Atlas</strong>
-                    <small>Capital intelligence</small>
                 </span>
             </Link>
             <nav className="sidebar-nav" aria-label="Workspace">

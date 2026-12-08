@@ -85,6 +85,10 @@ An SEC HTTP 403 stops the import before publication. If the SEC reports an undec
 
 ## Operations
 
+### Follow supplier risk over time in v4
+
+After importing the v2 cohort, run `python -m research.update_aircraft` from `backend/`. The command verifies reviewed passages against the full Boeing and Southwest Q3 2026 SEC filings and publishes a dated follow-up in the existing aviation case. The timeline keeps the annual-filing and FAA revisions accessible. Select a node on the exposure map to filter the evidence ledger, then compare the earlier and later hypotheses.
+
 ### Discovery in Atlas v3
 
 Open **Discovery** to find shared supplier exposure supported by multiple publishers in the same product channel, changes between recorded revisions, source disagreements, qualifications, and analyst challenges. Each signal includes the cited text and its saved revision. Revision changes identify changes in the evidence record. Exposure signals leave the probability, timing, and financial impact open.
